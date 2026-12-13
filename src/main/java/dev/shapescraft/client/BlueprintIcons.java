@@ -8,7 +8,6 @@ import dev.shapescraft.geom.ShapeLibrary;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
@@ -34,7 +33,7 @@ final class BlueprintIcons {
         if (wanted != pixels) build(mc, wanted);
         int u = (shapeIndex % COLS) * pixels;
         int v = (shapeIndex / COLS) * pixels;
-        g.blit(RenderType::guiTextured, ID, x, y, u, v, size, size, pixels, pixels, texWidth, texHeight);
+        g.blit(ID, x, y, size, size, u, v, pixels, pixels, texWidth, texHeight);
     }
 
     private static void build(Minecraft mc, int px) {
@@ -46,14 +45,18 @@ final class BlueprintIcons {
             int ox = (i % COLS) * px, oy = (i / COLS) * px;
             for (int y = 0; y < px; y++) {
                 for (int x = 0; x < px; x++) {
-                    image.setPixel(ox + x, oy + y, argb[y * px + x]);
+                    image.setPixelRGBA(ox + x, oy + y, abgr(argb[y * px + x]));
                 }
             }
         }
         // replacing the texture under the same id closes the old one
-        mc.getTextureManager().register(ID, new DynamicTexture(() -> "shapescraft blueprint icons", image));
+        mc.getTextureManager().register(ID, new DynamicTexture(image));
         pixels = px;
         texWidth = COLS * px;
         texHeight = rows * px;
+    }
+
+    private static int abgr(int argb) {
+        return argb & 0xFF00FF00 | (argb >> 16) & 0xFF | (argb & 0xFF) << 16;
     }
 }

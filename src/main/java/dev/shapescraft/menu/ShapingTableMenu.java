@@ -69,7 +69,7 @@ public class ShapingTableMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack taken) {
-                taken.onCraftedBy(player, taken.getCount());
+                taken.onCraftedBy(player.level(), player, taken.getCount());
                 inputSlot.remove(1);
                 setupResult();
                 access.execute((level, pos) -> {
@@ -82,7 +82,14 @@ public class ShapingTableMenu extends AbstractContainerMenu {
                 super.onTake(player, taken);
             }
         });
-        addStandardInventorySlots(inventory, 55, 132);
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inventory, col + row * 9 + 9, 55 + col * 18, 132 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(inventory, col, 55 + col * 18, 132 + 58));
+        }
         addDataSlot(selected);
     }
 

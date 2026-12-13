@@ -2,7 +2,7 @@ package dev.shapescraft.item;
 
 import dev.shapescraft.block.ShapedBlockEntity;
 import dev.shapescraft.registry.ModRegistry;
-import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -105,12 +104,12 @@ public class PatternCopierItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> builder, TooltipFlag flag) {
         ShapeData pattern = stored(stack);
         if (pattern == null) {
-            builder.accept(Component.translatable("item.shapescraft.pattern_copier.empty").withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("item.shapescraft.pattern_copier.empty").withStyle(ChatFormatting.GRAY));
         } else {
-            builder.accept(Component.translatable("item.shapescraft.pattern_copier.stored", describe(pattern)).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("item.shapescraft.pattern_copier.stored", describe(pattern)).withStyle(ChatFormatting.GRAY));
         }
     }
 }

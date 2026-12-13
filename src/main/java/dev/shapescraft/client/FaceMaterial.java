@@ -9,7 +9,7 @@ public record FaceMaterial(TextureAtlasSprite sprite, RenderType layer, int tint
                            int lightEmission, boolean ambientOcclusion) {
 
     static FaceMaterial of(BakedQuad quad, RenderType layer) {
-        return new FaceMaterial(quad.sprite(), layer, quad.tintIndex(), quad.shade(), quad.lightEmission(), quad.hasAmbientOcclusion());
+        return new FaceMaterial(quad.getSprite(), layer, quad.getTintIndex(), quad.isShade(), 0, quad.hasAmbientOcclusion());
     }
 
     /** The same material, unshaded by direction and without block AO; the quad carries its own shading. */

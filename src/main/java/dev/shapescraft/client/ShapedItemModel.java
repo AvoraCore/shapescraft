@@ -1,69 +1,97 @@
 package dev.shapescraft.client;
 
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.item.ShapedBlockItem;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.client.renderer.item.ItemModelResolver;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.item.ModelRenderProperties;
-import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ResolvableModel;
-import net.minecraft.client.resources.model.ResolvedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Item model for shaped pieces; geometry and tint come from the stack's shape data. */
-public final class ShapedItemModel implements ItemModel {
-    private final ModelRenderProperties properties;
+/** Item model for shaped pieces; geometry comes from the stack's shape data, tint from {@link ShapeTint}. */
+public final class ShapedItemModel implements BakedModel {
+    private static final int MAX_CACHE = 2048;
 
-    private ShapedItemModel(ModelRenderProperties properties) {
-        this.properties = properties;
+    private final ShapeQuads.ItemGeometry geometry;
+    private final TextureAtlasSprite particle;
+    private final ItemTransforms transforms;
+
+    private ShapedItemModel(ShapeData data, ItemTransforms transforms) {
+        this.geometry = ShapeQuads.item(data);
+        this.particle = MaterialFaces.of(data.material()).particle();
+        this.transforms = transforms;
     }
 
     @Override
-    public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext,
-                       @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed) {
-        ShapeData data = ShapedBlockItem.data(item);
-        ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
-        ItemStackRenderState.LayerRenderState layer = output.newLayer();
-        int[] tints = layer.prepareTintLayers(ShapeTint.LAYERS);
-        for (int i = 0; i < ShapeTint.LAYERS; i++) {
-            tints[i] = ShapeTint.itemColor(data.material(), i);
-        }
-        layer.setExtents(geometry::extents);
-        layer.setRenderType(geometry.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet());
-        properties.applyToLayer(layer, displayContext);
-        layer.prepareQuadList().addAll(geometry.quads());
+    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+        return side == null ? geometry.quads() : List.of();
     }
 
-    public record Unbaked(ResourceLocation base) implements ItemModel.Unbaked {
-        public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                ResourceLocation.CODEC.fieldOf("base").forGetter(Unbaked::base)
-        ).apply(i, Unbaked::new));
+    @Override
+    public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
+        return List.of(geometry.translucent() ? Sheets.translucentCullBlockSheet() : Sheets.cutoutBlockSheet());
+    }
 
-        @Override
-        public MapCodec<? extends ItemModel.Unbaked> type() {
-            return MAP_CODEC;
+    @Override
+    public boolean useAmbientOcclusion() {
+        return true;
+    }
+
+    @Override
+    public boolean isGui3d() {
+        return true;
+    }
+
+    @Override
+    public boolean usesBlockLight() {
+        return true;
+    }
+
+    @Override
+    public boolean isCustomRenderer() {
+        return false;
+    }
+
+    @Override
+    public TextureAtlasSprite getParticleIcon() {
+        return particle;
+    }
+
+    @Override
+    public ItemTransforms getTransforms() {
+        return transforms;
+    }
+
+    @Override
+    public ItemOverrides getOverrides() {
+        return ItemOverrides.EMPTY;
+    }
+
+    /** Picks the model for a stack's shape data; cached until the next resource reload. */
+    static final class Overrides extends ItemOverrides {
+        private final ItemTransforms transforms;
+        private final Map<ShapeData, ShapedItemModel> cache = new ConcurrentHashMap<>();
+
+        Overrides(ItemTransforms transforms) {
+            this.transforms = transforms;
         }
 
         @Override
-        public void resolveDependencies(ResolvableModel.Resolver resolver) {
-            resolver.markDependency(base);
-        }
-
-        @Override
-        public ItemModel bake(ItemModel.BakingContext context) {
-            ModelBaker baker = context.blockModelBaker();
-            ResolvedModel resolved = baker.getModel(base);
-            ModelRenderProperties properties = ModelRenderProperties.fromResolvedModel(baker, resolved, resolved.getTopTextureSlots());
-            return new ShapedItemModel(properties);
+        public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
+            if (cache.size() > MAX_CACHE) cache.clear();
+            return cache.computeIfAbsent(ShapedBlockItem.data(stack), d -> new ShapedItemModel(d, transforms));
         }
     }
 }

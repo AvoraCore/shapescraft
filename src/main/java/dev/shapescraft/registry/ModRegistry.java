@@ -61,7 +61,7 @@ public final class ModRegistry {
             new Item.Properties().stacksTo(1));
 
     public static final Supplier<BlockEntityType<ShapedBlockEntity>> SHAPED_BLOCK_ENTITY = BLOCK_ENTITIES.register("shaped_block",
-            () -> new BlockEntityType<>(ShapedBlockEntity::new, SHAPED_BLOCK.get()));
+            () -> BlockEntityType.Builder.of(ShapedBlockEntity::new, SHAPED_BLOCK.get()).build(null));
 
     public static final Supplier<MenuType<ShapingTableMenu>> SHAPING_TABLE_MENU = MENUS.register("shaping_table",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new ShapingTableMenu(id, inv)));

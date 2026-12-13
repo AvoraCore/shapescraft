@@ -6,15 +6,15 @@ import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.registry.ModRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /** Remembers the material and shape of a placed piece. */
 public class ShapedBlockEntity extends BlockEntity {
@@ -70,13 +70,13 @@ public class ShapedBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag output, HolderLookup.Provider registries) {
         super.saveAdditional(output, registries);
-        output.store("shape_data", ShapeData.CODEC, data);
+        ShapeData.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), data).ifSuccess(tag -> output.put("shape_data", tag));
     }
 
     @Override
     protected void loadAdditional(CompoundTag input, HolderLookup.Provider registries) {
         super.loadAdditional(input, registries);
-        data = input.read("shape_data", ShapeData.CODEC).orElse(ShapeData.DEFAULT);
+        data = input.contains("shape_data") ? ShapeData.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), input.get("shape_data")).result().orElse(ShapeData.DEFAULT) : ShapeData.DEFAULT;
         if (ShapeLibrary.byId(data.shapeId()) == null) {
             data = new ShapeData(ShapeData.DEFAULT.shapeId(), data.material());
         }
@@ -100,7 +100,7 @@ public class ShapedBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentGetter components) {
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
         super.applyImplicitComponents(components);
         data = components.getOrDefault(ModRegistry.SHAPE_DATA.get(), ShapeData.DEFAULT);
         relight();

@@ -26,6 +26,7 @@ public final class ShapeTint implements BlockColor {
     }
 
     public static int itemColor(BlockState material, int layer) {
-        return Minecraft.getInstance().getBlockColors().getColor(material, null, null, layer);
+        int color = Minecraft.getInstance().getBlockColors().getColor(material, null, null, layer);
+        return color == -1 ? -1 : 0xFF000000 | color; // item rendering reads the alpha channel
     }
 }

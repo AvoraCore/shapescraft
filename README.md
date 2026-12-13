@@ -6,8 +6,8 @@ A Minecraft mod for NeoForge. You cut any block into decorative shapes at the Sh
 
 | | |
 |---|---|
-| Minecraft | 1.21.5 |
-| Loader | NeoForge 21.5.101 or newer |
+| Minecraft | 1.21.1 |
+| Loader | NeoForge 21.1.268 or newer |
 | Side | Client and server (required on both) |
 
 ## Bugs and ideas

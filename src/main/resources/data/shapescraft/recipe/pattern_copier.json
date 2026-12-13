@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "P": "minecraft:paper",
-    "C": "minecraft:copper_ingot",
-    "S": "minecraft:stick"
+    "P": { "item": "minecraft:paper" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "S": { "item": "minecraft:stick" }
   },
   "pattern": [
     " P",
