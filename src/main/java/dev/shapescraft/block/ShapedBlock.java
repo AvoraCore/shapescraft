@@ -1,5 +1,6 @@
 package dev.shapescraft.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.shapescraft.geom.Orientation;
 import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.item.ShapedBlockItem;
@@ -42,6 +43,7 @@ public class ShapedBlock extends BaseEntityBlock {
     public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
     /** Floor/ceiling (then {@link #HALF} decides), or lying on the side with the top towards a wall direction. */
     public static final EnumProperty<Mount> MOUNT = EnumProperty.create("mount", Mount.class);
+    public static final MapCodec<ShapedBlock> CODEC = simpleCodec(ShapedBlock::new);
 
     public ShapedBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -61,6 +63,11 @@ public class ShapedBlock extends BaseEntityBlock {
             case DOWN -> state.setValue(MOUNT, Mount.FLOOR).setValue(HALF, Half.TOP);
             default -> state.setValue(MOUNT, Mount.pointingTo(up)).setValue(HALF, Half.BOTTOM);
         };
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     @Override

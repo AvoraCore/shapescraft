@@ -42,12 +42,9 @@ public final class ShapeOutlineRenderer {
             double lx = cam.x - pos.getX(), ly = cam.y - pos.getY(), lz = cam.z - pos.getZ();
             if (state.highContrast()) {
                 submit(collector, poseStack, RenderTypes.secondaryBlockOutline(), outline, lx, ly, lz, 0xFF000000, 7.0f);
-                submit(collector, poseStack, RenderTypes.linesDepthBias(), outline, lx, ly, lz, -11010079, width);
-            } else {
-                RenderType type = mc.gameRenderer.useImprovedTransparency()
-                        ? RenderTypes.linesTranslucentNoDepthWrite() : RenderTypes.linesTranslucent();
-                submit(collector, poseStack, type, outline, lx, ly, lz, ARGB.black(102), width);
             }
+            int color = state.highContrast() ? -11010079 : ARGB.black(102);
+            submit(collector, poseStack, RenderTypes.lines(), outline, lx, ly, lz, color, width);
             poseStack.popPose();
             return true;
         });

@@ -70,7 +70,7 @@ public final class MaterialFaces {
             }
         }
         if (any == null) {
-            any = BakedQuad.MaterialInfo.of(particle, particle.sprite().transparency(), -1, null, 0, true);
+            any = BakedQuad.MaterialInfo.of(particle, particle.sprite().transparency(), -1, true, 0, true);
         }
         for (int i = 0; i < 6; i++) {
             if (sides[i] == null) sides[i] = any;

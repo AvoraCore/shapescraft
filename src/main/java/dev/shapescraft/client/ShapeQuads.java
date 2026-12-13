@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.SimpleModelWrapper;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.client.model.quad.BakedColors;
@@ -34,7 +33,7 @@ public final class ShapeQuads {
     private record PartKey(ShapeData data, int orientation) {
     }
 
-    public record ItemGeometry(ItemQuads quads, Vector3fc[] extents) {
+    public record ItemGeometry(List<BakedQuad> quads, Vector3fc[] extents) {
     }
 
     private static final Map<PartKey, BlockStateModelPart> PARTS = new ConcurrentHashMap<>();
@@ -89,7 +88,7 @@ public final class ShapeQuads {
                     for (int i = 0; i < 4; i++) extents.add(quad.position(i));
                 }
             }
-            return new ItemGeometry(ItemQuads.split(quads), extents.toArray(Vector3fc[]::new));
+            return new ItemGeometry(List.copyOf(quads), extents.toArray(Vector3fc[]::new));
         });
     }
 
@@ -167,7 +166,7 @@ public final class ShapeQuads {
     /** The same material, unshaded by direction and without block AO; the quad carries its own shading. */
     private static BakedQuad.MaterialInfo curved(BakedQuad.MaterialInfo info) {
         return CURVED.computeIfAbsent(info, i -> new BakedQuad.MaterialInfo(i.sprite(), i.layer(), i.itemRenderType(),
-                i.itemGlintRenderType(), i.itemGlintSpecialRenderType(), i.tintIndex(), Direction.UP, i.lightEmission(), false));
+                i.tintIndex(), false, i.lightEmission(), false));
     }
 
     /** Minecraft's brightness for the six block sides, blended by how much the normal faces each. */

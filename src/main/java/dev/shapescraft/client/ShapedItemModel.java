@@ -45,7 +45,7 @@ public final class ShapedItemModel implements ItemModel {
         layer.setExtents(geometry::extents);
         layer.setLocalTransform(transformation);
         properties.applyToLayer(layer, displayContext);
-        layer.setQuads(geometry.quads());
+        layer.prepareQuadList().addAll(geometry.quads());
     }
 
     public record Unbaked(Identifier base) implements ItemModel.Unbaked {
