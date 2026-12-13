@@ -15,6 +15,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -64,6 +65,11 @@ public class ShapedBlock extends BaseEntityBlock {
             case DOWN -> state.setValue(MOUNT, Mount.FLOOR).setValue(HALF, Half.TOP);
             default -> state.setValue(MOUNT, Mount.pointingTo(up)).setValue(HALF, Half.BOTTOM);
         };
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
     }
 
     @Override
@@ -146,7 +152,7 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
             return ShapedBlockItem.create(be.data(), 1);
         }

@@ -8,33 +8,41 @@ import dev.shapescraft.item.ShapeData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BakedOverrides;
+import net.minecraft.client.renderer.block.model.ItemOverride;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.block.model.TextureSlots;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
 import org.jetbrains.annotations.Nullable;
 
-/** Block model that builds its geometry from the block entity's shape and material. */
+/**
+ * Block and item model that builds its geometry from the shape and material: for blocks
+ * from the block entity's model data, for items from the stack (through the item overrides).
+ */
 public final class ShapedBlockModel implements IDynamicBakedModel {
     private final TextureAtlasSprite fallbackParticle;
+    private final ItemTransforms transforms;
+    private final BakedOverrides overrides;
 
-    private ShapedBlockModel(TextureAtlasSprite fallbackParticle) {
+    private ShapedBlockModel(TextureAtlasSprite fallbackParticle, ItemTransforms transforms) {
         this.fallbackParticle = fallbackParticle;
+        this.transforms = transforms;
+        this.overrides = new ShapedItemModel.Overrides(transforms);
     }
 
     private static Map<RenderType, ShapeQuads.LayerQuads> geometry(@Nullable BlockState state, ModelData extraData) {
@@ -85,28 +93,35 @@ public final class ShapedBlockModel implements IDynamicBakedModel {
     }
 
     @Override
+    public boolean isCustomRenderer() {
+        return false;
+    }
+
+    @Override
     public TextureAtlasSprite getParticleIcon() {
         return fallbackParticle;
     }
 
     @Override
     public ItemTransforms getTransforms() {
-        return ItemTransforms.NO_TRANSFORMS;
+        return transforms;
     }
 
-    public static final class Geometry implements UnbakedModel {
-        @Override
-        public void resolveDependencies(Resolver resolver) {
-        }
+    @Override
+    public BakedOverrides overrides() {
+        return overrides;
+    }
 
+    public static final class Geometry implements IUnbakedGeometry<Geometry> {
         @Override
-        public BakedModel bake(TextureSlots slots, ModelBaker baker, ModelState state, boolean ambientOcclusion,
-                               boolean blockLight, ItemTransforms transforms) {
-            return new ShapedBlockModel(baker.sprites().get(new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("block/oak_planks"))));
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
+                               ModelState modelState, List<ItemOverride> overrides) {
+            TextureAtlasSprite particle = spriteGetter.apply(context.getMaterial("particle"));
+            return new ShapedBlockModel(particle, context.getTransforms());
         }
     }
 
-    public static final class Loader implements UnbakedModelLoader<Geometry> {
+    public static final class Loader implements IGeometryLoader<Geometry> {
         public static final Loader INSTANCE = new Loader();
 
         private Loader() {
