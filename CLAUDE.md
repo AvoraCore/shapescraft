@@ -69,6 +69,8 @@ The jar ends up in `versions/<node>/build/libs/`:
 
 Fabric uses Loom: `net.fabricmc.fabric-loom-remap` with Mojang mappings for obfuscated Minecraft (before 26.1), `net.fabricmc.fabric-loom` from 26.1.
 
+GitHub Actions (`.github/workflows/build.yml`) builds every node in its own job on each push and pull request and keeps each jar as an artifact `shapescraft-<node>`. A new node must be added to its matrix as well.
+
 ## Code layout
 
 - `geom/`: shape library, meshes, outlines and collision voxels. Loader-independent.
@@ -101,7 +103,6 @@ Known gaps on Fabric:
 ## Next steps (proposal)
 
 1. Thin out the Stonecutter blocks in `client/`: several files still carry whole per-version copies of methods.
-2. GitHub Actions that build every version and keep the jars.
-3. Close the Fabric gaps above.
-4. Test in-game, including with Sodium and Iris on Fabric.
-5. Publish on Modrinth and CurseForge.
+2. Close the Fabric gaps above.
+3. Test in-game, including with Sodium and Iris on Fabric.
+4. Publish on Modrinth and CurseForge.
