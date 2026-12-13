@@ -42,7 +42,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew ":${{ matrix.node }}:build"
+      # One retry: maven.fabricmc.net sometimes fails to serve the Loom plugin to one of the parallel jobs.
+      - run: ./gradlew ":${{ matrix.node }}:build" || ./gradlew ":${{ matrix.node }}:build"
       - uses: actions/upload-artifact@v4
         with:
           name: shapescraft-${{ matrix.node }}
