@@ -89,7 +89,9 @@ GitHub Actions (`.github/workflows/build.yml`) builds every node in its own job 
 - Light is a blockstate property `ShapedBlock.LIGHT` (0–15) and is set by `syncLight()`.
 - Render data travels via `RenderDataBlockEntity` and the Fabric Renderer API (meshes and QuadEmitter).
 - The blockstate or model JSON uses `"fabric:type"`.
-- `ClientLevelMixin` provides the break particles.
+- `ClientLevelMixin` (from 1.21.4) or `ParticleEngineMixin` (before) provides the break particles.
+- Mixins take the rest from the material, since vanilla asks only the block state: `ExplosionDamageCalculatorMixin` (explosion resistance), `BlockItemMixin` (place sound), `EntityMixin` (step sound), `BlockBreakSoundMixin` and `BlockHitSoundMixin` (break and hit sounds). They use `ShapedBlock.materialAt` and `soundAt`.
+- Mining speed comes from `getDestroyProgress`, which asks the material. A piece without the right tool drops nothing (`getDrops`).
 
 ## Status
 
@@ -97,12 +99,12 @@ GitHub Actions (`.github/workflows/build.yml`) builds every node in its own job 
 - Only Forge 1.20.1 has been tested in-game. All other ports still need an in-game test: shape, place, rotate, break, light, item view.
 
 Known gaps on Fabric:
-- The material's sound, explosion resistance and mining speed are not applied.
-- The correct-tool check only happens when drops are calculated.
+- The fall sound and the step sound on a carpet-like block on top still use the wood sound.
+- The break sound falls back to wood if the block entity is already gone when the break event arrives.
 
 ## Next steps (proposal)
 
 1. Thin out the Stonecutter blocks in `client/`: several files still carry whole per-version copies of methods.
-2. Close the Fabric gaps above.
+2. Close the remaining Fabric gaps above.
 3. Test in-game, including with Sodium and Iris on Fabric.
 4. Publish on Modrinth and CurseForge.
