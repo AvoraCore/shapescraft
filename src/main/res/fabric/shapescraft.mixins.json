@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.shapescraft.mixin",
+  "compatibilityLevel": "JAVA_${java_version}",
+  "client": [
+    "${client_mixin}"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -7,6 +7,10 @@
 /runs
 /logs
 
+# Stonecutter nodes: only their gradle.properties belong in git
+/versions/*/*
+!/versions/*/gradle.properties
+
 # IDE files
 .idea
 *.iml

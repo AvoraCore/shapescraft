@@ -14,35 +14,60 @@ The Turning Key rotates placed pieces and the Pattern Copier copies shapes.
 - Push, publish or upload only when the user asks.
 - Builds take several minutes. Run them in the background or with a long timeout.
 
-## Branches
+## Project layout (multi-loader)
 
-Each Minecraft version and loader is its own branch. A fix usually has to be carried into every affected branch, for example by cherry-picking it.
+One source tree builds every loader and Minecraft version with [Stonecutter](https://stonecutter.kikugie.dev).
+Each target is a Stonecutter node named `<mc>-<loader>`:
 
-| Branch | Loader | Minecraft | Java |
-|---|---|---|---|
-| `main` | NeoForge | 26.3 | 25 |
-| `neoforge/26.2`, `neoforge/26.1` | NeoForge | 26.2, 26.1.x | 25 |
-| `neoforge/1.21.1`, `neoforge/1.21.3` … `neoforge/1.21.11` | NeoForge | 1.21.x | 21 |
-| `forge/1.20.1` | Forge | 1.20.1 | 17 |
-| `fabric/26.3` | Fabric | 26.3 | 25 |
-| `fabric/1.21.11`, `fabric/1.21.5`, `fabric/1.21.4`, `fabric/1.21.1` | Fabric | 1.21.x | 21 |
-| `fabric/1.20.1` | Fabric | 1.20.1 | 17 (bytecode) |
+| Loader | Minecraft | Java |
+|---|---|---|
+| NeoForge | 1.21.1, 1.21.3 … 1.21.11, 26.1 (26.1.2), 26.2, 26.3 | 21 / 25 |
+| Fabric | 1.20.1, 1.21.1, 1.21.4, 1.21.5, 1.21.11, 26.3 | 17 / 21 / 25 |
+| Forge | 1.20.1 | 17 |
 
-The versions live in `gradle.properties`. The toolchain lives in `build.gradle`.
-On Windows, a separate worktree per branch works well, for example `git worktree add ../sc_ports/fabric-1.21.5 fabric/1.21.5`.
+- `settings.gradle.kts` lists the nodes. `stonecutter.gradle.kts` defines the constants `neoforge`, `fabric`, `forge`.
+- `versions/<node>/gradle.properties` holds that node's Minecraft and loader versions. Only this file of `versions/` is in git.
+- `build.neoforge.gradle`, `build.fabric.gradle`, `build.forge.gradle` are the per-loader build scripts; `gradle/common.gradle` is shared (Java version, resources, metadata).
+- Gradle itself runs on Java 25 (Stonecutter needs it), set in `gradle/gradle-daemon-jvm.properties`. The toolchain for each node is picked from its Minecraft version.
+- The old per-version branches (`neoforge/*`, `fabric/*`, `forge/1.20.1`) are frozen; fixes go into this tree once.
+
+### Version-specific code
+
+Java code differs with Stonecutter comments. The source in git is in the state of the active node `26.3-neoforge`:
+
+```java
+//? if fabric && >=1.21.5 {
+/*fabricOnlyCode();
+*///?} elif <1.21.4 {
+/*oldCode();
+*///?} else {
+currentCode();
+//?}
+```
+
+Conditions combine `neoforge`/`fabric`/`forge` with version predicates (`>=1.21.5`, `<26.1`). Inactive code is commented out; nested comments in it are written `/^ ^/`.
+To edit code for another version, switch the tree with `./gradlew "Set active project to 1.21.5-fabric"`, edit, and switch back to `26.3-neoforge` before committing.
+
+### Version-specific resources
+
+- `src/main/resources/`: used by every node.
+- `src/main/res/<condition>/`: used by the nodes the condition matches. A condition is tokens joined by `_`: a loader name, `from-<mc>` (at least) or `until-<mc>` (below), e.g. `fabric_from-1.21.5`, `until-1.21.4`.
+- `fabric.mod.json`, `shapescraft.mixins.json`, `neoforge.mods.toml` and `mods.toml` are templates filled from the node's properties.
 
 ## Build
 
 ```
-./gradlew build
+./gradlew build                      # every node
+./gradlew :1.21.5-fabric:build       # one node
 ```
 
-The jar ends up in `build/libs/`:
+Builds take several minutes per node the first time. Run them in the background or with a long timeout.
+The jar ends up in `versions/<node>/build/libs/`:
 - NeoForge: `shapescraft-<mod>+<mc>.jar`
 - Fabric: `shapescraft-<mod>+<mc>-fabric.jar`
 - Forge: `shapescraft-<mod>+<mc>-forge.jar`
 
-Fabric builds use Loom. For versions with obfuscated Minecraft (everything except 26.x) that is the `net.fabricmc.fabric-loom-remap` plugin with Mojang mappings.
+Fabric uses Loom: `net.fabricmc.fabric-loom-remap` with Mojang mappings for obfuscated Minecraft (before 26.1), `net.fabricmc.fabric-loom` from 26.1.
 
 ## Code layout
 
@@ -66,7 +91,7 @@ Fabric builds use Loom. For versions with obfuscated Minecraft (everything excep
 
 ## Status
 
-- Every branch builds.
+- Every node builds, and each jar matches what its old branch built.
 - Only Forge 1.20.1 has been tested in-game. All other ports still need an in-game test: shape, place, rotate, break, light, item view.
 
 Known gaps on Fabric:
@@ -75,7 +100,7 @@ Known gaps on Fabric:
 
 ## Next steps (proposal)
 
-1. Merge all loaders and versions into one multi-loader project: shared code plus thin loader-specific parts.
+1. Thin out the Stonecutter blocks in `client/`: several files still carry whole per-version copies of methods.
 2. GitHub Actions that build every version and keep the jars.
 3. Close the Fabric gaps above.
 4. Test in-game, including with Sodium and Iris on Fabric.

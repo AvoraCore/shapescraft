@@ -52,7 +52,11 @@ public class ShapingTableMenu extends AbstractContainerMenu {
     }
 
     public ShapingTableMenu(int id, Inventory inventory, ContainerLevelAccess access) {
+        //? if fabric {
+        /*super(ModRegistry.SHAPING_TABLE_MENU, id);
+        *///?} else {
         super(ModRegistry.SHAPING_TABLE_MENU.get(), id);
+        //?}
         this.access = access;
         this.selected.set(-1);
         this.inputSlot = addSlot(new Slot(input, 0, 13, 25) {
@@ -69,7 +73,11 @@ public class ShapingTableMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack taken) {
+                //? if <1.21.5 {
+                /*taken.onCraftedBy(player.level(), player, taken.getCount());
+                *///?} else {
                 taken.onCraftedBy(player, taken.getCount());
+                //?}
                 inputSlot.remove(1);
                 setupResult();
                 access.execute((level, pos) -> {
@@ -82,7 +90,18 @@ public class ShapingTableMenu extends AbstractContainerMenu {
                 super.onTake(player, taken);
             }
         });
+        //? if <1.21.3 {
+        /*for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inventory, col + row * 9 + 9, 55 + col * 18, 132 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(inventory, col, 55 + col * 18, 132 + 58));
+        }
+        *///?} else {
         addStandardInventorySlots(inventory, 55, 132);
+        //?}
         addDataSlot(selected);
     }
 
@@ -146,7 +165,11 @@ public class ShapingTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        //? if fabric {
+        /*return stillValid(access, player, ModRegistry.SHAPING_TABLE);
+        *///?} else {
         return stillValid(access, player, ModRegistry.SHAPING_TABLE.get());
+        //?}
     }
 
     @Override
