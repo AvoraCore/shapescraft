@@ -33,7 +33,8 @@ public final class ShapeOutlineRenderer {
         OutlineEdges.Outline outline = shape.outline(ShapedBlock.orientation(event.getBlockState()));
         BlockPos pos = event.getBlockPos().immutable();
 
-        event.addCustomRenderer((state, collector, poseStack, levelState) -> {
+        event.addCustomRenderer((state, buffers, poseStack, translucentPass, levelState) -> {
+            if (state.isTranslucent() != translucentPass) return true;
             Vec3 cam = levelState.cameraRenderState.pos;
             Minecraft mc = Minecraft.getInstance();
             float width = mc.getWindow().getAppropriateLineWidth();
@@ -41,25 +42,24 @@ public final class ShapeOutlineRenderer {
             poseStack.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
             double lx = cam.x - pos.getX(), ly = cam.y - pos.getY(), lz = cam.z - pos.getZ();
             if (state.highContrast()) {
-                submit(collector, poseStack, RenderTypes.secondaryBlockOutline(), outline, lx, ly, lz, 0xFF000000, 7.0f);
+                draw(buffers.getBuffer(RenderTypes.secondaryBlockOutline()), poseStack.last(), outline, lx, ly, lz, 0xFF000000, 7.0f);
             }
             int color = state.highContrast() ? -11010079 : ARGB.black(102);
-            submit(collector, poseStack, RenderTypes.lines(), outline, lx, ly, lz, color, width);
+            draw(buffers.getBuffer(RenderTypes.lines()), poseStack.last(), outline, lx, ly, lz, color, width);
+            buffers.endLastBatch();
             poseStack.popPose();
             return true;
         });
     }
 
-    private static void submit(net.minecraft.client.renderer.SubmitNodeCollector collector, PoseStack poseStack, RenderType type,
-                               OutlineEdges.Outline outline, double cx, double cy, double cz, int color, float width) {
-        collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> {
-            float[] c = outline.creases();
-            for (int k = 0; k < c.length; k += 6) {
-                line(buffer, pose, c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4], c[k + 5], color, width);
-            }
-            OutlineEdges.forSilhouette(outline.silhouette(), cx, cy, cz,
-                    (x1, y1, z1, x2, y2, z2) -> line(buffer, pose, x1, y1, z1, x2, y2, z2, color, width));
-        });
+    private static void draw(VertexConsumer buffer, PoseStack.Pose pose, OutlineEdges.Outline outline,
+                             double cx, double cy, double cz, int color, float width) {
+        float[] c = outline.creases();
+        for (int k = 0; k < c.length; k += 6) {
+            line(buffer, pose, c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4], c[k + 5], color, width);
+        }
+        OutlineEdges.forSilhouette(outline.silhouette(), cx, cy, cz,
+                (x1, y1, z1, x2, y2, z2) -> line(buffer, pose, x1, y1, z1, x2, y2, z2, color, width));
     }
 
     private static void line(VertexConsumer buffer, PoseStack.Pose pose, float x1, float y1, float z1,

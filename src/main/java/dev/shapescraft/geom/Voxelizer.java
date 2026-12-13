@@ -1,7 +1,6 @@
 package dev.shapescraft.geom;
 
-import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
-import net.minecraft.world.phys.shapes.CubeVoxelShape;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -32,19 +31,26 @@ public final class Voxelizer {
             }
         }
         smoothSlopes(cells);
-        BitSetDiscreteVoxelShape bits = new BitSetDiscreteVoxelShape(r, r, r);
+        // join one box per run of solid cells along z; the result is optimized once at the end
+        VoxelShape shape = Shapes.empty();
         boolean any = false;
         for (int x = 0; x < r; x++) {
             for (int y = 0; y < r; y++) {
-                for (int z = 0; z < r; z++) {
-                    if (cells[x][y][z]) {
-                        bits.fill(x, y, z);
-                        any = true;
+                int z = 0;
+                while (z < r) {
+                    if (!cells[x][y][z]) {
+                        z++;
+                        continue;
                     }
+                    int start = z;
+                    while (z < r && cells[x][y][z]) z++;
+                    VoxelShape box = Shapes.create(x * step, y * step, start * step, (x + 1) * step, (y + 1) * step, z * step);
+                    shape = Shapes.joinUnoptimized(shape, box, BooleanOp.OR);
+                    any = true;
                 }
             }
         }
-        return any ? new CubeVoxelShape(bits).optimize() : Shapes.empty();
+        return any ? shape.optimize() : Shapes.empty();
     }
 
     /**
