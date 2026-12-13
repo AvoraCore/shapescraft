@@ -14,12 +14,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
 
 /**
  * Draws the selection outline of shaped blocks along the real edges of their model
@@ -72,7 +72,7 @@ public final class ShapeOutlineRenderer {
         float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         if (len < 1e-6f) return;
         nx /= len; ny /= len; nz /= len;
-        buffer.addVertex(pose, x1, y1, z1).setColor(color).setNormal(pose, nx, ny, nz);
-        buffer.addVertex(pose, x2, y2, z2).setColor(color).setNormal(pose, nx, ny, nz);
+        buffer.vertex(pose.pose(), x1, y1, z1).color(color).normal(pose.normal(), nx, ny, nz).endVertex();
+        buffer.vertex(pose.pose(), x2, y2, z2).color(color).normal(pose.normal(), nx, ny, nz).endVertex();
     }
 }

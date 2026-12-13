@@ -1,23 +1,20 @@
 package dev.shapescraft.block;
 
 import dev.shapescraft.geom.Shape;
-import dev.shapescraft.geom.ShapeLibrary;
 import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.registry.ModRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelProperty;
 
-/** Remembers the material and shape of a placed piece. */
+/** Remembers the material and shape of a placed piece. Never ticks. */
 public class ShapedBlockEntity extends BlockEntity {
     /** Model data handed to the client renderer. */
     public static final ModelProperty<ShapeData> SHAPE_PROPERTY = new ModelProperty<>();
@@ -43,58 +40,61 @@ public class ShapedBlockEntity extends BlockEntity {
     public void setData(ShapeData data) {
         this.data = data;
         setChanged();
-        if (level != null) {
+        if (level != null && !level.isClientSide()) {
             BlockState state = getBlockState();
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
+            BlockState lit = ShapedBlock.withLight(state, data.light());
+            if (lit != state) {
+                level.setBlock(worldPosition, lit, Block.UPDATE_ALL);
+            } else {
+                level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
+            }
         }
-        onDataChanged();
+        onClientDataChanged();
     }
 
-    private void onDataChanged() {
-        if (level == null) return;
-        // also on the server, so pieces placed by commands or structures light up right away
-        relight();
-        if (level.isClientSide()) {
+    private void onClientDataChanged() {
+        if (level != null && level.isClientSide()) {
             requestModelDataUpdate();
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);
         }
     }
 
-    /**
-     * The material decides how much light the piece gives. The value is kept in the chunk's
-     * auxiliary light manager: the server computes light off-thread, where block entities cannot
-     * be read. Changing the value also redoes the light around the piece.
-     */
-    private void relight() {
-        if (level == null) return;
-        AuxiliaryLightManager lights = level.getAuxLightManager(worldPosition);
-        if (lights != null) {
-            lights.setLightAt(worldPosition, data.material().getLightEmission(level, worldPosition));
-        }
-    }
-
     @Override
     public void onLoad() {
         super.onLoad();
-        // pieces saved before their light was kept in the chunk get it when they load
-        relight();
+        syncLight();
+    }
+
+    /**
+     * Pieces made by commands or structures come without the light of their material in the
+     * block state; fix that on the next server tick. Chunks that load from disk already have it.
+     */
+    private void syncLight() {
+        if (!(level instanceof ServerLevel server)) return;
+        BlockState state = getBlockState();
+        BlockState lit = ShapedBlock.withLight(state, data.light());
+        if (lit == state) return;
+        server.getServer().execute(() -> {
+            if (!isRemoved() && server.getBlockState(worldPosition) == state) {
+                server.setBlock(worldPosition, lit, Block.UPDATE_ALL);
+            }
+        });
     }
 
     @Override
-    protected void saveAdditional(CompoundTag output, HolderLookup.Provider registries) {
-        super.saveAdditional(output, registries);
-        ShapeData.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), data).ifSuccess(tag -> output.put("shape_data", tag));
+    protected void saveAdditional(CompoundTag output) {
+        super.saveAdditional(output);
+        output.put(ShapeData.TAG, data.save());
     }
 
     @Override
-    protected void loadAdditional(CompoundTag input, HolderLookup.Provider registries) {
-        super.loadAdditional(input, registries);
-        data = input.contains("shape_data") ? ShapeData.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), input.get("shape_data")).result().orElse(ShapeData.DEFAULT) : ShapeData.DEFAULT;
-        if (ShapeLibrary.byId(data.shapeId()) == null) {
-            data = new ShapeData(ShapeData.DEFAULT.shapeId(), data.material());
-        }
-        onDataChanged();
+    public void load(CompoundTag input) {
+        super.load(input);
+        ShapeData read = ShapeData.read(input);
+        data = read != null ? read : ShapeData.DEFAULT;
+        syncLight();
+        onClientDataChanged();
     }
 
     @Override
@@ -103,31 +103,21 @@ public class ShapedBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+    public CompoundTag getUpdateTag() {
+        // only the shape data; the client needs nothing else
+        CompoundTag tag = new CompoundTag();
+        tag.put(ShapeData.TAG, data.save());
+        return tag;
     }
 
     @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        components.set(ModRegistry.SHAPE_DATA.get(), data);
-    }
-
-    @Override
-    protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
-        super.applyImplicitComponents(components);
-        data = components.getOrDefault(ModRegistry.SHAPE_DATA.get(), ShapeData.DEFAULT);
-        relight();
-    }
-
-    @Override
-    public void removeComponentsFromTag(CompoundTag output) {
-        super.removeComponentsFromTag(output);
-        output.remove("shape_data");
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
+        CompoundTag tag = pkt.getTag();
+        if (tag != null) load(tag);
     }
 
     @Override
     public ModelData getModelData() {
-        return ModelData.of(SHAPE_PROPERTY, data);
+        return ModelData.builder().with(SHAPE_PROPERTY, data).build();
     }
 }

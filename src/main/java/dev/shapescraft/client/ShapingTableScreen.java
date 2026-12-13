@@ -99,6 +99,13 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     }
 
     @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        renderBackground(g);
+        super.render(g, mouseX, mouseY, partial);
+        renderTooltip(g, mouseX, mouseY);
+    }
+
+    @Override
     protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
         g.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
 
@@ -251,11 +258,11 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     }
 
     @Override
-    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double x, double y, double scrollY) {
         if (hiddenRows() > 0) {
             setScroll(scroll - (float) scrollY / hiddenRows());
             return true;
         }
-        return super.mouseScrolled(x, y, scrollX, scrollY);
+        return super.mouseScrolled(x, y, scrollY);
     }
 }

@@ -13,7 +13,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 
 /**
  * The texture, render layer and tint of each side of a material block, looked up once
@@ -41,7 +41,7 @@ public final class MaterialFaces {
             for (RenderType type : renderTypes) {
                 List<BakedQuad> culled = quads(model, state, dir, type);
                 if (!culled.isEmpty()) {
-                    found = FaceMaterial.of(culled.getFirst(), type);
+                    found = FaceMaterial.of(culled.get(0), type);
                     break;
                 }
             }
@@ -64,7 +64,7 @@ public final class MaterialFaces {
             for (RenderType type : renderTypes) {
                 List<BakedQuad> all = quads(model, state, null, type);
                 if (!all.isEmpty()) {
-                    any = FaceMaterial.of(all.getFirst(), type);
+                    any = FaceMaterial.of(all.get(0), type);
                     break;
                 }
             }

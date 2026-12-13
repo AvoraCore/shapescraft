@@ -1,5 +1,6 @@
 {
   "pack": {
-    "description": "ShapesCraft resources"
+    "description": "ShapesCraft resources",
+    "pack_format": 15
   }
 }

@@ -11,5 +11,5 @@
     "P P",
     "PPP"
   ],
-  "result": { "id": "shapescraft:shaping_table" }
+  "result": { "item": "shapescraft:shaping_table" }
 }

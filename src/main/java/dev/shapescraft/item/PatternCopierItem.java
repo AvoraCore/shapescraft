@@ -30,7 +30,7 @@ public class PatternCopierItem extends Item {
     }
 
     public static ShapeData stored(ItemStack stack) {
-        return stack.get(ModRegistry.SHAPE_DATA.get());
+        return ShapedBlockItem.stored(stack);
     }
 
     @Override
@@ -47,7 +47,7 @@ public class PatternCopierItem extends Item {
 
         if (player == null || player.isSecondaryUseActive() || pattern == null) {
             if (!level.isClientSide()) {
-                copier.set(ModRegistry.SHAPE_DATA.get(), shaped.data());
+                copier.getOrCreateTag().put(ShapeData.TAG, shaped.data().save());
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
                 if (player != null) {
                     player.displayClientMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())), true);
@@ -65,7 +65,7 @@ public class PatternCopierItem extends Item {
         // a whole-block piece, so cutting small pieces and re-patterning them never makes blocks.
         boolean sameBlock = current.material().getBlock() == pattern.material().getBlock();
         boolean costlier = !sameBlock || pattern.shape().yield() < current.shape().yield();
-        if (costlier && !player.hasInfiniteMaterials()) {
+        if (costlier && !player.getAbilities().instabuild) {
             Inventory inventory = player.getInventory();
             ItemStack wanted = new ItemStack(pattern.material().getBlock().asItem());
             int slot = wanted.isEmpty() ? -1 : inventory.findSlotMatchingItem(wanted);
@@ -104,7 +104,7 @@ public class PatternCopierItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level context, List<Component> builder, TooltipFlag flag) {
         ShapeData pattern = stored(stack);
         if (pattern == null) {
             builder.add(Component.translatable("item.shapescraft.pattern_copier.empty").withStyle(ChatFormatting.GRAY));

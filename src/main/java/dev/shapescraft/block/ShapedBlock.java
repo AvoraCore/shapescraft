@@ -1,6 +1,5 @@
 package dev.shapescraft.block;
 
-import com.mojang.serialization.MapCodec;
 import dev.shapescraft.geom.Orientation;
 import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.item.ShapedBlockItem;
@@ -26,14 +25,16 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -41,16 +42,17 @@ import org.jetbrains.annotations.Nullable;
  * material and shape live in the block entity.
  */
 public class ShapedBlock extends BaseEntityBlock {
-    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
     /** Floor/ceiling (then {@link #HALF} decides), or lying on the side with the top towards a wall direction. */
     public static final EnumProperty<Mount> MOUNT = EnumProperty.create("mount", Mount.class);
-    public static final MapCodec<ShapedBlock> CODEC = simpleCodec(ShapedBlock::new);
+    /** The light of the material, kept in the block state so the light engine can read it off-thread. */
+    public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
 
     public ShapedBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, Half.BOTTOM)
-                .setValue(MOUNT, Mount.FLOOR));
+                .setValue(MOUNT, Mount.FLOOR).setValue(LIGHT, 0));
     }
 
     public static Orientation orientation(BlockState state) {
@@ -59,6 +61,12 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     /** The state that points the piece's top to {@code up}; up/down mean standing on the floor or hanging. */
+    /** The state with the given light level, or the same state if it already has it. */
+    public static BlockState withLight(BlockState state, int light) {
+        int clamped = Math.max(0, Math.min(15, light));
+        return state.hasProperty(LIGHT) && state.getValue(LIGHT) != clamped ? state.setValue(LIGHT, clamped) : state;
+    }
+
     public static BlockState pointing(BlockState state, Direction up) {
         return switch (up) {
             case UP -> state.setValue(MOUNT, Mount.FLOOR).setValue(HALF, Half.BOTTOM);
@@ -68,18 +76,13 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, HALF, MOUNT);
+        builder.add(FACING, HALF, MOUNT, LIGHT);
     }
 
     @Override
@@ -98,12 +101,17 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientBlockExtensions> consumer) {
+        consumer.accept(dev.shapescraft.client.ShapedBlockParticles.INSTANCE);
+    }
+
+    @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ShapedBlockEntity(pos, state);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
             return be.shape().collision(orientation(state));
         }
@@ -111,22 +119,22 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
         return Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return true;
     }
 
     @Override
-    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+    public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return 1.0f;
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         Mount mount = state.getValue(MOUNT);
         if (mount != Mount.FLOOR) {
             // on a wall the facing only spins the piece about its own axis; turn the wall instead
@@ -136,14 +144,14 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         Mount mount = state.getValue(MOUNT);
         Direction reference = mount != Mount.FLOOR ? mount.up() : state.getValue(FACING);
         return state.rotate(mirror.getRotation(reference));
     }
 
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (be instanceof ShapedBlockEntity shaped) {
             return List.of(ShapedBlockItem.create(shaped.data(), 1));
@@ -152,7 +160,7 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
             return ShapedBlockItem.create(be.data(), 1);
         }
@@ -174,21 +182,8 @@ public class ShapedBlock extends BaseEntityBlock {
         return material != null ? material.getSoundType(level, pos, entity) : super.getSoundType(state, level, pos, entity);
     }
 
-    /** The light comes from the material in the block entity, not from the block state. */
     @Override
-    public boolean hasDynamicLightEmission(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        // set by the block entity, readable from the server's light thread
-        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
-        return lights != null ? lights.getLightAt(pos) : 0;
-    }
-
-    @Override
-    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         BlockState material = materialAt(level, pos);
         if (material != null && !material.isAir()) {
             return material.getDestroyProgress(player, level, pos);

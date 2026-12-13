@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
+import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
 
 /** Turns shape meshes into baked quads textured with a material, with caching. */
 public final class ShapeQuads {
@@ -139,7 +139,7 @@ public final class ShapeQuads {
         TextureAtlasSprite sprite = info.sprite();
         boolean curvedBlock = smooth != null && !item;
         FaceMaterial m = curvedBlock ? info.curved() : info;
-        QuadBakingVertexConsumer out = new QuadBakingVertexConsumer();
+        QuadBakingVertexConsumer.Buffered out = new QuadBakingVertexConsumer.Buffered();
         out.setTintIndex(m.tintIndex());
         out.setDirection(dir);
         out.setSprite(sprite);
@@ -171,12 +171,9 @@ public final class ShapeQuads {
                 nx = n[0] / nl; ny = n[1] / nl; nz = n[2] / nl;
             }
             int color = curvedBlock ? gray(directionalShade(nx, ny, nz)) : 0xFFFFFFFF;
-            out.addVertex(x, y, z);
-            out.setColor(color);
-            out.setUv(sprite.getU(clamp(u)), sprite.getV(clamp(v)));
-            out.setNormal(nx, ny, nz);
+            out.vertex(x, y, z).color(color).uv(sprite.getU0() + (sprite.getU1() - sprite.getU0()) * clamp(u), sprite.getV0() + (sprite.getV1() - sprite.getV0()) * clamp(v)).normal(nx, ny, nz).endVertex();
         }
-        return out.bakeQuad();
+        return out.getQuad();
     }
 
     /** Minecraft's brightness for the six block sides, blended by how much the normal faces each. */
