@@ -373,11 +373,17 @@ public class ShapedBlock extends BaseEntityBlock {
 
     // ---- borrow behaviour from the material ------------------------------------------
 
-    private static BlockState materialAt(BlockGetter level, BlockPos pos) {
+    public static BlockState materialAt(BlockGetter level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
             return be.material();
         }
         return null;
+    }
+
+    /** The material's sound for the shaped block at pos; used by the Fabric mixins, where vanilla asks only the block state. */
+    public static SoundType soundAt(BlockGetter level, BlockPos pos, SoundType fallback) {
+        BlockState material = materialAt(level, pos);
+        return material != null && !material.isAir() ? material.getSoundType() : fallback;
     }
 
     @Override
