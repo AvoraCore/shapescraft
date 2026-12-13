@@ -21,8 +21,8 @@ Each Minecraft version and loader is its own branch. A fix usually has to be car
 | Branch | Loader | Minecraft | Java |
 |---|---|---|---|
 | `main` | NeoForge | 26.3 | 25 |
-| `mc/26.2`, `mc/26.1` | NeoForge | 26.2, 26.1.x | 25 |
-| `mc/1.21.1`, `mc/1.21.3` … `mc/1.21.11` | NeoForge | 1.21.x | 21 |
+| `neoforge/26.2`, `neoforge/26.1` | NeoForge | 26.2, 26.1.x | 25 |
+| `neoforge/1.21.1`, `neoforge/1.21.3` … `neoforge/1.21.11` | NeoForge | 1.21.x | 21 |
 | `forge/1.20.1` | Forge | 1.20.1 | 17 |
 | `fabric/26.3` | Fabric | 26.3 | 25 |
 | `fabric/1.21.11`, `fabric/1.21.5`, `fabric/1.21.4`, `fabric/1.21.1` | Fabric | 1.21.x | 21 |
