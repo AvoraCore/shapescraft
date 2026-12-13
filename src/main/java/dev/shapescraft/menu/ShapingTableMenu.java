@@ -52,7 +52,7 @@ public class ShapingTableMenu extends AbstractContainerMenu {
     }
 
     public ShapingTableMenu(int id, Inventory inventory, ContainerLevelAccess access) {
-        super(ModRegistry.SHAPING_TABLE_MENU.get(), id);
+        super(ModRegistry.SHAPING_TABLE_MENU, id);
         this.access = access;
         this.selected.set(-1);
         this.inputSlot = addSlot(new Slot(input, 0, 13, 25) {
@@ -146,7 +146,7 @@ public class ShapingTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ModRegistry.SHAPING_TABLE.get());
+        return stillValid(access, player, ModRegistry.SHAPING_TABLE);
     }
 
     @Override

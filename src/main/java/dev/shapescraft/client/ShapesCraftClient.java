@@ -1,38 +1,23 @@
 package dev.shapescraft.client;
 
 import dev.shapescraft.ShapesCraft;
-import dev.shapescraft.registry.ModRegistry;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ModelEvent;
-
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import dev.shapescraft.geom.ShapeLibrary;
+import dev.shapescraft.registry.ModRegistry;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.model.loading.v1.UnbakedModelDeserializer;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.item.ItemModels;
 
-@Mod(value = ShapesCraft.MOD_ID, dist = Dist.CLIENT)
-public final class ShapesCraftClient {
-    public ShapesCraftClient(IEventBus modBus) {
-        modBus.addListener(ModelEvent.RegisterLoaders.class,
-                e -> e.register(ShapesCraft.id("shaped"), ShapedBlockModel.Loader.INSTANCE));
-        modBus.addListener(RegisterItemModelsEvent.class,
-                e -> e.register(ShapesCraft.id("shaped"), ShapedItemModel.Unbaked.MAP_CODEC));
-        modBus.addListener(RegisterColorHandlersEvent.Block.class,
-                e -> e.register(ShapeTint.INSTANCE, ModRegistry.SHAPED_BLOCK.get()));
-        modBus.addListener(RegisterMenuScreensEvent.class,
-                e -> e.register(ModRegistry.SHAPING_TABLE_MENU.get(), ShapingTableScreen::new));
-        modBus.addListener(ModelEvent.BakingCompleted.class, e -> {
-            MaterialFaces.clearCache();
-            ShapeQuads.clearCache();
-        });
-        modBus.addListener(RegisterClientExtensionsEvent.class,
-                e -> e.registerBlock(ShapedBlockParticles.INSTANCE, ModRegistry.SHAPED_BLOCK.get()));
-        NeoForge.EVENT_BUS.addListener(RenderHighlightEvent.Block.class, ShapeOutlineRenderer::onHighlight);
+public final class ShapesCraftClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        UnbakedModelDeserializer.register(ShapesCraft.id("shaped"), ShapedBlockModel.Deserializer.INSTANCE);
+        ItemModels.ID_MAPPER.put(ShapesCraft.id("shaped"), ShapedItemModel.Unbaked.MAP_CODEC);
+        ColorProviderRegistry.BLOCK.register(ShapeTint.INSTANCE, ModRegistry.SHAPED_BLOCK);
+        MenuScreens.register(ModRegistry.SHAPING_TABLE_MENU, ShapingTableScreen::new);
+        WorldRenderEvents.BLOCK_OUTLINE.register(ShapeOutlineRenderer::onOutline);
         ShapeLibrary.warmUpOutlines();
     }
 }

@@ -6,6 +6,9 @@ import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.item.ShapedBlockItem;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -52,29 +55,34 @@ public final class ShapedItemModel implements ItemModel {
         layer.setupBlockModel(model, model.renderType);
     }
 
-    /** The quads of one stack's shape and material, drawn with the transforms of the base model. */
+    /** The mesh of one stack's shape and material, drawn with the transforms of the base model. */
     private static final class Baked implements BakedModel {
-        private final List<BakedQuad> quads;
+        private final Mesh mesh;
         private final RenderType renderType;
         private final TextureAtlasSprite particle;
         private final ItemTransforms transforms;
 
         Baked(ShapeData data, ItemTransforms transforms) {
-            ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
-            this.quads = geometry.quads();
+            ShapeQuads.Geometry geometry = ShapeQuads.item(data);
+            this.mesh = geometry.mesh();
             this.renderType = geometry.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet();
             this.particle = MaterialFaces.of(data.material()).particle();
             this.transforms = transforms;
         }
 
         @Override
-        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
-            return side == null ? quads : List.of();
+        public boolean isVanillaAdapter() {
+            return false;
         }
 
         @Override
-        public RenderType getRenderType(ItemStack stack) {
-            return renderType;
+        public void emitItemQuads(QuadEmitter emitter, Supplier<RandomSource> random) {
+            mesh.outputTo(emitter);
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return List.of();
         }
 
         @Override
