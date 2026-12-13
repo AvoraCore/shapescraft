@@ -1,14 +1,14 @@
 package dev.shapescraft.client;
 
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 
 /** How one texture layer of a material side is drawn: sprite, render layer, tint and lighting. */
-public record FaceMaterial(TextureAtlasSprite sprite, ChunkSectionLayer layer, int tintIndex, boolean shade,
+public record FaceMaterial(TextureAtlasSprite sprite, RenderType layer, int tintIndex, boolean shade,
                            int lightEmission, boolean ambientOcclusion) {
 
-    static FaceMaterial of(BakedQuad quad, ChunkSectionLayer layer) {
+    static FaceMaterial of(BakedQuad quad, RenderType layer) {
         return new FaceMaterial(quad.sprite(), layer, quad.tintIndex(), quad.shade(), quad.lightEmission(), quad.hasAmbientOcclusion());
     }
 

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -101,7 +101,7 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        g.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
+        g.blit(RenderType::guiTextured, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
 
         int hovered = indexAt(mouseX, mouseY);
         int selected = menu.selectedIndex();
@@ -195,7 +195,7 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
         int index = indexAt(mouseX, mouseY);
         if (index >= 0) {
             Shape shape = ShapeLibrary.all().get(index);
-            g.setTooltipForNextFrame(font, Component.translatable("gui.shapescraft.shape_tooltip",
+            g.renderTooltip(font, Component.translatable("gui.shapescraft.shape_tooltip",
                     Component.translatable(shape.translationKey()), shape.yield()), mouseX, mouseY);
         }
     }

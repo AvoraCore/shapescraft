@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -72,7 +72,7 @@ public final class MaterialFaces {
             }
         }
         if (any == null) {
-            ChunkSectionLayer layer = ItemBlockRenderTypes.getChunkRenderType(state);
+            RenderType layer = ItemBlockRenderTypes.getChunkRenderType(state);
             any = new FaceMaterial(particle, layer, -1, true, 0, true);
         }
         for (int i = 0; i < 6; i++) {
@@ -93,7 +93,7 @@ public final class MaterialFaces {
     private static List<FaceMaterial> collectLayers(List<BlockModelPart> parts, BlockState state, Direction dir) {
         List<FaceMaterial> out = new ArrayList<>();
         for (BlockModelPart part : parts) {
-            ChunkSectionLayer layer = part.getRenderType(state);
+            RenderType layer = part.getRenderType(state);
             for (BakedQuad quad : part.getQuads(dir)) {
                 FaceMaterial info = FaceMaterial.of(quad, layer);
                 if (!out.contains(info) && out.size() < MAX_LAYERS) out.add(info);

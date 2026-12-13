@@ -13,8 +13,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 
@@ -70,14 +68,14 @@ public class ShapedBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag output, HolderLookup.Provider registries) {
+        super.saveAdditional(output, registries);
         output.store("shape_data", ShapeData.CODEC, data);
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag input, HolderLookup.Provider registries) {
+        super.loadAdditional(input, registries);
         data = input.read("shape_data", ShapeData.CODEC).orElse(ShapeData.DEFAULT);
         if (ShapeLibrary.byId(data.shapeId()) == null) {
             data = new ShapeData(ShapeData.DEFAULT.shapeId(), data.material());
@@ -109,9 +107,9 @@ public class ShapedBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void removeComponentsFromTag(ValueOutput output) {
+    public void removeComponentsFromTag(CompoundTag output) {
         super.removeComponentsFromTag(output);
-        output.discard("shape_data");
+        output.remove("shape_data");
     }
 
     @Override

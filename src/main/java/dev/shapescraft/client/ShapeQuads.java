@@ -7,7 +7,7 @@ import dev.shapescraft.geom.Orientation;
 import dev.shapescraft.geom.SmoothNormals;
 import dev.shapescraft.item.ShapeData;
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.SimpleModelWrapper;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.QuadCollection;
 import net.minecraft.core.Direction;
@@ -52,7 +52,7 @@ public final class ShapeQuads {
         if (PARTS.size() > MAX_CACHE) PARTS.clear();
         return PARTS.computeIfAbsent(new PartKey(data, orientation.index()), key -> {
             MaterialFaces faces = MaterialFaces.of(data.material());
-            Map<ChunkSectionLayer, QuadCollection.Builder> builders = new EnumMap<>(ChunkSectionLayer.class);
+            Map<RenderType, QuadCollection.Builder> builders = new LinkedHashMap<>();
             Mesh mesh = data.shape().mesh(orientation);
             float[][] smooth = SmoothNormals.compute(mesh);
             float[][] wrapped = CurvedUV.compute(mesh, smooth);
@@ -88,7 +88,7 @@ public final class ShapeQuads {
                 Face face = list.get(f);
                 for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
                     quads.add(bake(face, layer, smooth[f], wrapped[f], true, extents));
-                    translucent |= layer.layer() == ChunkSectionLayer.TRANSLUCENT;
+                    translucent |= layer.layer() == RenderType.translucent();
                 }
             }
             return new ItemGeometry(List.copyOf(quads), extents.toArray(Vector3f[]::new), translucent);

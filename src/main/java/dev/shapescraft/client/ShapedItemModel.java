@@ -32,8 +32,6 @@ public final class ShapedItemModel implements ItemModel {
                        @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed) {
         ShapeData data = ShapedBlockItem.data(item);
         ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
-        output.appendModelIdentityElement(this);
-        output.appendModelIdentityElement(data);
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
         int[] tints = layer.prepareTintLayers(ShapeTint.LAYERS);
         for (int i = 0; i < ShapeTint.LAYERS; i++) {
