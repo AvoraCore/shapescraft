@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -32,7 +33,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,11 +45,18 @@ public class ShapedBlock extends BaseEntityBlock {
     /** Floor/ceiling (then {@link #HALF} decides), or lying on the side with the top towards a wall direction. */
     public static final EnumProperty<Mount> MOUNT = EnumProperty.create("mount", Mount.class);
     public static final MapCodec<ShapedBlock> CODEC = simpleCodec(ShapedBlock::new);
+    /** Light of the material, kept in the state so the light engine can read it on any thread. */
+    public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
 
     public ShapedBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, Half.BOTTOM)
-                .setValue(MOUNT, Mount.FLOOR));
+                .setValue(MOUNT, Mount.FLOOR).setValue(LIGHT, 0));
+    }
+
+    public static BlockState withLight(BlockState state, int light) {
+        int clamped = Math.max(0, Math.min(15, light));
+        return state.hasProperty(LIGHT) && state.getValue(LIGHT) != clamped ? state.setValue(LIGHT, clamped) : state;
     }
 
     public static Orientation orientation(BlockState state) {
@@ -73,7 +80,7 @@ public class ShapedBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, HALF, MOUNT);
+        builder.add(FACING, HALF, MOUNT, LIGHT);
     }
 
     @Override
@@ -140,6 +147,13 @@ public class ShapedBlock extends BaseEntityBlock {
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (be instanceof ShapedBlockEntity shaped) {
+            // a piece needs the same tool as its material to drop, like stone needs a pickaxe
+            BlockState material = shaped.material();
+            boolean rightTool = params.getOptionalParameter(LootContextParams.TOOL) instanceof ItemStack tool
+                    && tool.isCorrectToolForDrops(material);
+            if (material.requiresCorrectToolForDrops() && !rightTool) {
+                return List.of();
+            }
             return List.of(ShapedBlockItem.create(shaped.data(), 1));
         }
         return List.of();
@@ -163,43 +177,11 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.getSoundType(level, pos, entity) : super.getSoundType(state, level, pos, entity);
-    }
-
-    /** The light comes from the material in the block entity, not from the block state. */
-    @Override
-    public boolean hasDynamicLightEmission(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        // set by the block entity, readable from the server's light thread
-        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
-        return lights != null ? lights.getLightAt(pos) : 0;
-    }
-
-    @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         BlockState material = materialAt(level, pos);
         if (material != null && !material.isAir()) {
             return material.getDestroyProgress(player, level, pos);
         }
         return super.getDestroyProgress(state, player, level, pos);
-    }
-
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.getExplosionResistance(level, pos, explosion) : super.getExplosionResistance(state, level, pos, explosion);
-    }
-
-    /** A piece needs the same tool as its material to drop, like stone needs a pickaxe. */
-    @Override
-    public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.canHarvestBlock(level, pos, player) : super.canHarvestBlock(state, level, pos, player);
     }
 }

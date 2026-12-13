@@ -1,5 +1,5 @@
 {
   "variants": {
-    "": { "type": "shapescraft:shaped" }
+    "": { "fabric:type": "shapescraft:shaped" }
   }
 }

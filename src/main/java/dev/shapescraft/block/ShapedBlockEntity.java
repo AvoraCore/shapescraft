@@ -13,19 +13,15 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
+import net.minecraft.server.level.ServerLevel;
 
 /** Remembers the material and shape of a placed piece. */
-public class ShapedBlockEntity extends BlockEntity {
-    /** Model data handed to the client renderer. */
-    public static final ModelProperty<ShapeData> SHAPE_PROPERTY = new ModelProperty<>();
-
+public class ShapedBlockEntity extends BlockEntity implements RenderDataBlockEntity {
     private ShapeData data = ShapeData.DEFAULT;
 
     public ShapedBlockEntity(BlockPos pos, BlockState state) {
-        super(ModRegistry.SHAPED_BLOCK_ENTITY.get(), pos, state);
+        super(ModRegistry.SHAPED_BLOCK_ENTITY, pos, state);
     }
 
     public ShapeData data() {
@@ -53,32 +49,27 @@ public class ShapedBlockEntity extends BlockEntity {
     private void onDataChanged() {
         if (level == null) return;
         // also on the server, so pieces placed by commands or structures light up right away
-        relight();
+        syncLight();
         if (level.isClientSide()) {
-            requestModelDataUpdate();
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);
         }
     }
 
     /**
-     * The material decides how much light the piece gives. The value is kept in the chunk's
-     * auxiliary light manager: the server computes light off-thread, where block entities cannot
-     * be read. Changing the value also redoes the light around the piece.
+     * The material decides how much light the piece gives. The light is part of the block state,
+     * so the light engine can read it off-thread; a mismatch is fixed on the next server tick.
      */
-    private void relight() {
-        if (level == null) return;
-        AuxiliaryLightManager lights = level.getAuxLightManager(worldPosition);
-        if (lights != null) {
-            lights.setLightAt(worldPosition, data.material().getLightEmission(level, worldPosition));
-        }
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        // pieces saved before their light was kept in the chunk get it when they load
-        relight();
+    private void syncLight() {
+        if (!(level instanceof ServerLevel server)) return;
+        BlockState state = getBlockState();
+        BlockState lit = ShapedBlock.withLight(state, data.material().getLightEmission());
+        if (lit == state) return;
+        server.getServer().execute(() -> {
+            if (!isRemoved() && server.getBlockState(worldPosition) == state) {
+                server.setBlock(worldPosition, lit, Block.UPDATE_ALL);
+            }
+        });
     }
 
     @Override
@@ -110,14 +101,14 @@ public class ShapedBlockEntity extends BlockEntity {
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        components.set(ModRegistry.SHAPE_DATA.get(), data);
+        components.set(ModRegistry.SHAPE_DATA, data);
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
-        data = components.getOrDefault(ModRegistry.SHAPE_DATA.get(), ShapeData.DEFAULT);
-        relight();
+        data = components.getOrDefault(ModRegistry.SHAPE_DATA, ShapeData.DEFAULT);
+        syncLight();
     }
 
     @Override
@@ -127,7 +118,7 @@ public class ShapedBlockEntity extends BlockEntity {
     }
 
     @Override
-    public ModelData getModelData() {
-        return ModelData.of(SHAPE_PROPERTY, data);
+    public ShapeData getRenderData() {
+        return data;
     }
 }

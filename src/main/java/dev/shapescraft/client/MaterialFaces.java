@@ -11,10 +11,8 @@ import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.EmptyBlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -34,7 +32,7 @@ public final class MaterialFaces {
     private MaterialFaces(BlockState state) {
         BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
         List<BlockModelPart> parts = new ArrayList<>();
-        model.collectParts(EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(42L), parts);
+        model.collectParts(RandomSource.create(42L), parts);
         this.particle = model.particleIcon();
 
         FaceMaterial any = null;
@@ -43,7 +41,7 @@ public final class MaterialFaces {
             for (BlockModelPart part : parts) {
                 List<BakedQuad> culled = part.getQuads(dir);
                 if (!culled.isEmpty()) {
-                    found = FaceMaterial.of(culled.getFirst(), part.getRenderType(state));
+                    found = FaceMaterial.of(culled.getFirst(), ItemBlockRenderTypes.getChunkRenderType(state), part.useAmbientOcclusion());
                     break;
                 }
             }
@@ -51,7 +49,7 @@ public final class MaterialFaces {
                 for (BlockModelPart part : parts) {
                     for (BakedQuad quad : part.getQuads(null)) {
                         if (quad.direction() == dir) {
-                            found = FaceMaterial.of(quad, part.getRenderType(state));
+                            found = FaceMaterial.of(quad, ItemBlockRenderTypes.getChunkRenderType(state), part.useAmbientOcclusion());
                             break;
                         }
                     }
@@ -66,7 +64,7 @@ public final class MaterialFaces {
             for (BlockModelPart part : parts) {
                 List<BakedQuad> all = part.getQuads(null);
                 if (!all.isEmpty()) {
-                    any = FaceMaterial.of(all.getFirst(), part.getRenderType(state));
+                    any = FaceMaterial.of(all.getFirst(), ItemBlockRenderTypes.getChunkRenderType(state), part.useAmbientOcclusion());
                     break;
                 }
             }
@@ -93,9 +91,9 @@ public final class MaterialFaces {
     private static List<FaceMaterial> collectLayers(List<BlockModelPart> parts, BlockState state, Direction dir) {
         List<FaceMaterial> out = new ArrayList<>();
         for (BlockModelPart part : parts) {
-            RenderType layer = part.getRenderType(state);
+            RenderType layer = ItemBlockRenderTypes.getChunkRenderType(state);
             for (BakedQuad quad : part.getQuads(dir)) {
-                FaceMaterial info = FaceMaterial.of(quad, layer);
+                FaceMaterial info = FaceMaterial.of(quad, layer, part.useAmbientOcclusion());
                 if (!out.contains(info) && out.size() < MAX_LAYERS) out.add(info);
             }
         }

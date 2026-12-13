@@ -31,7 +31,7 @@ public final class ShapedItemModel implements ItemModel {
     public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext,
                        @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed) {
         ShapeData data = ShapedBlockItem.data(item);
-        ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
+        ShapeQuads.Geometry geometry = ShapeQuads.item(data);
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
         int[] tints = layer.prepareTintLayers(ShapeTint.LAYERS);
         for (int i = 0; i < ShapeTint.LAYERS; i++) {
@@ -40,7 +40,7 @@ public final class ShapedItemModel implements ItemModel {
         layer.setExtents(geometry::extents);
         layer.setRenderType(geometry.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet());
         properties.applyToLayer(layer, displayContext);
-        layer.prepareQuadList().addAll(geometry.quads());
+        geometry.mesh().outputTo(layer.emitter());
     }
 
     public record Unbaked(ResourceLocation base) implements ItemModel.Unbaked {

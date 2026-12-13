@@ -6,24 +6,23 @@ import dev.shapescraft.geom.Mesh;
 import dev.shapescraft.geom.Orientation;
 import dev.shapescraft.geom.SmoothNormals;
 import dev.shapescraft.item.ShapeData;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
-import net.minecraft.client.renderer.block.model.SimpleModelWrapper;
+import net.fabricmc.fabric.api.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
+import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MutableMesh;
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.renderer.RenderType;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.QuadCollection;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 import org.joml.Vector3f;
 
-/** Turns shape meshes into baked quads textured with a material, with caching. */
+/** Turns shape meshes into Fabric render meshes textured with a material, with caching. */
 public final class ShapeQuads {
     public static final Orientation ITEM_ORIENTATION = new Orientation(Direction.EAST, false);
     private static final int MAX_CACHE = 8192;
@@ -32,12 +31,12 @@ public final class ShapeQuads {
     private record PartKey(ShapeData data, int orientation) {
     }
 
-    /** Item quads plus whether any of them needs translucent rendering. */
-    public record ItemGeometry(List<BakedQuad> quads, Vector3f[] extents, boolean translucent) {
+    /** The quads of one piece, plus whether any of them is translucent. */
+    public record Geometry(net.fabricmc.fabric.api.renderer.v1.mesh.Mesh mesh, boolean translucent, Vector3f[] extents) {
     }
 
-    private static final Map<PartKey, List<BlockModelPart>> PARTS = new ConcurrentHashMap<>();
-    private static final Map<ShapeData, ItemGeometry> ITEMS = new ConcurrentHashMap<>();
+    private static final Map<PartKey, Geometry> PARTS = new ConcurrentHashMap<>();
+    private static final Map<ShapeData, Geometry> ITEMS = new ConcurrentHashMap<>();
 
     private ShapeQuads() {
     }
@@ -47,52 +46,39 @@ public final class ShapeQuads {
         ITEMS.clear();
     }
 
-    /** One model part per render layer the material uses, e.g. solid dirt plus a cutout grass overlay. */
-    public static List<BlockModelPart> parts(ShapeData data, Orientation orientation) {
+    public static Geometry part(ShapeData data, Orientation orientation) {
         if (PARTS.size() > MAX_CACHE) PARTS.clear();
-        return PARTS.computeIfAbsent(new PartKey(data, orientation.index()), key -> {
-            MaterialFaces faces = MaterialFaces.of(data.material());
-            Map<RenderType, QuadCollection.Builder> builders = new LinkedHashMap<>();
-            Mesh mesh = data.shape().mesh(orientation);
-            float[][] smooth = SmoothNormals.compute(mesh);
-            float[][] wrapped = CurvedUV.compute(mesh, smooth);
-            List<Face> list = mesh.faces();
-            for (int f = 0; f < list.size(); f++) {
-                Face face = list.get(f);
-                Direction cull = cullDirection(face);
-                for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
-                    BakedQuad quad = bake(face, layer, smooth[f], wrapped[f], false, null);
-                    QuadCollection.Builder builder = builders.computeIfAbsent(layer.layer(), l -> new QuadCollection.Builder());
-                    if (cull != null) builder.addCulledFace(cull, quad);
-                    else builder.addUnculledFace(quad);
-                }
-            }
-            List<BlockModelPart> parts = new ArrayList<>();
-            builders.forEach((layer, builder) -> parts.add(new SimpleModelWrapper(builder.build(), true, faces.particle(), layer)));
-            return List.copyOf(parts);
-        });
+        return PARTS.computeIfAbsent(new PartKey(data, orientation.index()),
+                key -> build(data, data.shape().mesh(orientation), false));
     }
 
-    public static ItemGeometry item(ShapeData data) {
+    public static Geometry item(ShapeData data) {
         if (ITEMS.size() > MAX_CACHE) ITEMS.clear();
-        return ITEMS.computeIfAbsent(data, d -> {
-            MaterialFaces faces = MaterialFaces.of(d.material());
-            Mesh mesh = d.shape().mesh(ITEM_ORIENTATION);
-            List<BakedQuad> quads = new ArrayList<>();
-            Set<Vector3f> extents = new HashSet<>();
-            boolean translucent = false;
-            float[][] smooth = SmoothNormals.compute(mesh);
-            float[][] wrapped = CurvedUV.compute(mesh, smooth);
-            List<Face> list = mesh.faces();
-            for (int f = 0; f < list.size(); f++) {
-                Face face = list.get(f);
-                for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
-                    quads.add(bake(face, layer, smooth[f], wrapped[f], true, extents));
-                    translucent |= layer.layer() == RenderType.translucent();
-                }
+        return ITEMS.computeIfAbsent(data, d -> build(d, d.shape().mesh(ITEM_ORIENTATION), true));
+    }
+
+    private static Geometry build(ShapeData data, Mesh mesh, boolean item) {
+        MaterialFaces faces = MaterialFaces.of(data.material());
+        MutableMesh out = Renderer.get().mutableMesh();
+        QuadEmitter emitter = out.emitter();
+        Set<Vector3f> extents = item ? new HashSet<>() : null;
+        boolean translucent = false;
+        float[][] smooth = SmoothNormals.compute(mesh);
+        float[][] wrapped = CurvedUV.compute(mesh, smooth);
+        List<Face> list = mesh.faces();
+        for (int f = 0; f < list.size(); f++) {
+            Face face = list.get(f);
+            Direction cull = item ? null : cullDirection(face);
+            for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
+                emit(emitter, face, layer, smooth[f], wrapped[f], cull);
+                translucent |= layer.layer() == RenderType.translucent();
             }
-            return new ItemGeometry(List.copyOf(quads), extents.toArray(Vector3f[]::new), translucent);
-        });
+            if (extents != null) {
+                for (int i = 0; i < face.corners(); i++) extents.add(new Vector3f(face.x(i), face.y(i), face.z(i)));
+            }
+        }
+        Vector3f[] ext = extents == null ? new Vector3f[0] : extents.toArray(Vector3f[]::new);
+        return new Geometry(out.immutableCopy(), translucent, ext);
     }
 
     /** Nearest axis direction of a face; ties go to up/down so slopes use top textures. */
@@ -121,24 +107,16 @@ public final class ShapeQuads {
         return dir;
     }
 
+
     /**
-     * Bakes one face. On curved surfaces each corner gets its smoothed normal; block quads
-     * also carry the matching brightness in their vertex colour (with direction shading and
-     * block AO switched off), while item quads keep shading on so the item lighting reads the
-     * smoothed normals instead.
+     * Emits one face. On curved surfaces each corner is lit by its smoothed normal instead of the
+     * whole facet by its nearest axis, which would give visible bands; direction shading and block
+     * AO are left out there for the same reason.
      */
-    private static BakedQuad bake(Face face, FaceMaterial info, float[] smooth, float[] wrapped, boolean item, Set<Vector3f> extents) {
+    private static void emit(QuadEmitter out, Face face, FaceMaterial info, float[] smooth, float[] wrapped,
+                             Direction cull) {
         Direction dir = dominant(face.normal());
         TextureAtlasSprite sprite = info.sprite();
-        boolean curvedBlock = smooth != null && !item;
-        FaceMaterial m = curvedBlock ? info.curved() : info;
-        QuadBakingVertexConsumer out = new QuadBakingVertexConsumer();
-        out.setTintIndex(m.tintIndex());
-        out.setDirection(dir);
-        out.setSprite(sprite);
-        out.setShade(m.shade());
-        out.setLightEmission(m.lightEmission());
-        out.setHasAmbientOcclusion(m.ambientOcclusion());
         float[] n = face.normal();
         float nl = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
         int corners = face.corners();
@@ -158,20 +136,38 @@ public final class ShapeQuads {
                 u = wrapped[k * 2];
                 v = wrapped[k * 2 + 1];
             }
-            float nx, ny, nz;
+            out.pos(i, x, y, z);
+            out.uv(i, sprite.getU(clamp(u)), sprite.getV(clamp(v)));
             if (smooth != null) {
-                nx = smooth[k * 3]; ny = smooth[k * 3 + 1]; nz = smooth[k * 3 + 2];
+                float nx = smooth[k * 3], ny = smooth[k * 3 + 1], nz = smooth[k * 3 + 2];
+                out.normal(i, nx, ny, nz);
+                out.color(i, gray(directionalShade(nx, ny, nz)));
             } else {
-                nx = n[0] / nl; ny = n[1] / nl; nz = n[2] / nl;
+                out.normal(i, n[0] / nl, n[1] / nl, n[2] / nl);
+                out.color(i, 0xFFFFFFFF);
             }
-            int color = curvedBlock ? gray(directionalShade(nx, ny, nz)) : 0xFFFFFFFF;
-            out.addVertex(x, y, z);
-            out.setColor(color);
-            out.setUv(sprite.getU(clamp(u)), sprite.getV(clamp(v)));
-            out.setNormal(nx, ny, nz);
-            if (extents != null) extents.add(new Vector3f(x, y, z));
         }
-        return out.bakeQuad();
+        out.nominalFace(dir);
+        out.cullFace(cull);
+        out.tintIndex(info.tintIndex());
+        boolean curved = smooth != null;
+        out.material(material(info.layer(), info.lightEmission() >= 15, !curved && info.shade(), !curved && info.ambientOcclusion()));
+        out.emit();
+    }
+
+    private record MaterialKey(RenderType layer, boolean emissive, boolean shade, boolean ao) {
+    }
+
+    private static final Map<MaterialKey, RenderMaterial> MATERIALS = new ConcurrentHashMap<>();
+
+    private static RenderMaterial material(RenderType layer, boolean emissive, boolean shade, boolean ao) {
+        return MATERIALS.computeIfAbsent(new MaterialKey(layer, emissive, shade, ao),
+                k -> Renderer.get().materialFinder()
+                        .blendMode(BlendMode.fromRenderLayer(k.layer()))
+                        .emissive(k.emissive())
+                        .disableDiffuse(!k.shade())
+                        .ambientOcclusion(k.ao() ? TriState.DEFAULT : TriState.FALSE)
+                        .find());
     }
 
     /** Minecraft's brightness for the six block sides, blended by how much the normal faces each. */
