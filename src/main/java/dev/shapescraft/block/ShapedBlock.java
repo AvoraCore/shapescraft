@@ -32,6 +32,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -175,8 +176,9 @@ public class ShapedBlock extends BaseEntityBlock {
 
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.getLightEmission(level, pos) : 0;
+        // set by the block entity, readable from the server's light thread
+        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
+        return lights != null ? lights.getLightAt(pos) : 0;
     }
 
     @Override
