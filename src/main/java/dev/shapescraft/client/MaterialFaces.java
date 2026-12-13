@@ -32,7 +32,7 @@ public final class MaterialFaces {
     private MaterialFaces(BlockState state) {
         BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
         List<BlockStateModelPart> parts = new ArrayList<>();
-        model.collectParts(BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, RandomSource.create(42L), parts);
+        model.collectParts(RandomSource.create(42L), parts);
         this.particle = model.particleMaterial();
 
         BakedQuad.MaterialInfo any = null;
@@ -70,7 +70,7 @@ public final class MaterialFaces {
             }
         }
         if (any == null) {
-            any = BakedQuad.MaterialInfo.of(particle, particle.sprite().transparency(), -1, null, 0, true);
+            any = BakedQuad.MaterialInfo.of(particle, particle.sprite().transparency(), -1, null, 0);
         }
         for (int i = 0; i < 6; i++) {
             if (sides[i] == null) sides[i] = any;

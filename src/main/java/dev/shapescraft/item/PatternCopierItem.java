@@ -31,7 +31,7 @@ public class PatternCopierItem extends Item {
     }
 
     public static ShapeData stored(ItemStack stack) {
-        return stack.get(ModRegistry.SHAPE_DATA.get());
+        return stack.get(ModRegistry.SHAPE_DATA);
     }
 
     @Override
@@ -48,7 +48,7 @@ public class PatternCopierItem extends Item {
 
         if (player == null || player.isSecondaryUseActive() || pattern == null) {
             if (!level.isClientSide()) {
-                copier.set(ModRegistry.SHAPE_DATA.get(), shaped.data());
+                copier.set(ModRegistry.SHAPE_DATA, shaped.data());
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
                 if (player != null) {
                     player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())));

@@ -35,7 +35,7 @@ public final class ShapedItemModel implements ItemModel {
     public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext,
                        @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
         ShapeData data = ShapedBlockItem.data(item);
-        ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
+        ShapeQuads.Geometry geometry = ShapeQuads.item(data);
         output.appendModelIdentityElement(this);
         output.appendModelIdentityElement(data);
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
@@ -45,7 +45,7 @@ public final class ShapedItemModel implements ItemModel {
         layer.setExtents(geometry::extents);
         layer.setLocalTransform(transformation);
         properties.applyToLayer(layer, displayContext);
-        layer.setQuads(geometry.quads());
+        geometry.mesh().outputTo(layer.emitter());
     }
 
     public record Unbaked(Identifier base) implements ItemModel.Unbaked {

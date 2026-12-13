@@ -1,6 +1,5 @@
 package dev.shapescraft.client;
 
-import dev.shapescraft.block.ShapedBlockEntity;
 import dev.shapescraft.item.ShapeData;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +31,7 @@ public final class ShapeTint implements BlockTintSource {
 
     @Override
     public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-        ShapeData data = level.getModelData(pos).get(ShapedBlockEntity.SHAPE_PROPERTY);
-        if (data == null) return -1;
+        if (!(level.getBlockEntityRenderData(pos) instanceof ShapeData data)) return -1;
         BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(data.material(), layer);
         return source == null ? -1 : source.colorInWorld(data.material(), level, pos);
     }

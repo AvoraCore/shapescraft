@@ -1,16 +1,15 @@
 package dev.shapescraft;
 
 import dev.shapescraft.registry.ModRegistry;
+import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
 
-@Mod(ShapesCraft.MOD_ID)
-public final class ShapesCraft {
+public final class ShapesCraft implements ModInitializer {
     public static final String MOD_ID = "shapescraft";
 
-    public ShapesCraft(IEventBus modBus) {
-        ModRegistry.register(modBus);
+    @Override
+    public void onInitialize() {
+        ModRegistry.register();
     }
 
     public static Identifier id(String path) {
