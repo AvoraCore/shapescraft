@@ -6,19 +6,21 @@ import dev.shapescraft.geom.Mesh;
 import dev.shapescraft.geom.Orientation;
 import dev.shapescraft.geom.SmoothNormals;
 import dev.shapescraft.item.ShapeData;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.fabricmc.fabric.api.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
+import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
+import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder;
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 
-/** Turns shape meshes into baked quads textured with a material, with caching. */
+/** Turns shape meshes into Fabric render meshes textured with a material, with caching. */
 public final class ShapeQuads {
     public static final Orientation ITEM_ORIENTATION = new Orientation(Direction.EAST, false);
     private static final int MAX_CACHE = 8192;
@@ -27,12 +29,12 @@ public final class ShapeQuads {
     private record PartKey(ShapeData data, int orientation) {
     }
 
-    /** Item quads plus whether any of them needs translucent rendering. */
-    public record ItemGeometry(List<BakedQuad> quads, boolean translucent) {
+    private record MaterialKey(RenderType layer, boolean shade, boolean ao) {
     }
 
-    private static final Map<PartKey, Map<RenderType, LayerQuads>> BLOCKS = new ConcurrentHashMap<>();
-    private static final Map<ShapeData, ItemGeometry> ITEMS = new ConcurrentHashMap<>();
+    private static final Map<PartKey, net.fabricmc.fabric.api.renderer.v1.mesh.Mesh> BLOCKS = new ConcurrentHashMap<>();
+    private static final Map<ShapeData, net.fabricmc.fabric.api.renderer.v1.mesh.Mesh> ITEMS = new ConcurrentHashMap<>();
+    private static final Map<MaterialKey, RenderMaterial> MATERIALS = new ConcurrentHashMap<>();
 
     private ShapeQuads() {
     }
@@ -40,66 +42,49 @@ public final class ShapeQuads {
     public static void clearCache() {
         BLOCKS.clear();
         ITEMS.clear();
+        MATERIALS.clear();
     }
 
-    /** The quads of one render layer, split by the side they get culled against ({@code null} = never culled). */
-    public record LayerQuads(Map<Direction, List<BakedQuad>> culled, List<BakedQuad> unculled) {
-        public List<BakedQuad> get(Direction side) {
-            return side == null ? unculled : culled.getOrDefault(side, List.of());
-        }
+    private static Renderer renderer() {
+        return RendererAccess.INSTANCE.getRenderer();
     }
 
-    /** The quads per render layer the material uses, e.g. solid dirt plus a cutout grass overlay. */
-    public static Map<RenderType, LayerQuads> block(ShapeData data, Orientation orientation) {
+    private static RenderMaterial material(FaceMaterial m) {
+        return MATERIALS.computeIfAbsent(new MaterialKey(m.layer(), m.shade(), m.ambientOcclusion()),
+                k -> renderer().materialFinder()
+                        .blendMode(BlendMode.fromRenderLayer(k.layer()))
+                        .disableDiffuse(!k.shade())
+                        .ambientOcclusion(k.ao() ? TriState.DEFAULT : TriState.FALSE)
+                        .find());
+    }
+
+    /** The mesh of a placed piece, e.g. solid dirt plus a cutout grass overlay. */
+    public static net.fabricmc.fabric.api.renderer.v1.mesh.Mesh block(ShapeData data, Orientation orientation) {
         if (BLOCKS.size() > MAX_CACHE) BLOCKS.clear();
-        return BLOCKS.computeIfAbsent(new PartKey(data, orientation.index()), key -> {
-            MaterialFaces faces = MaterialFaces.of(data.material());
-            Map<RenderType, Map<Direction, List<BakedQuad>>> culled = new LinkedHashMap<>();
-            Map<RenderType, List<BakedQuad>> unculled = new LinkedHashMap<>();
-            Mesh mesh = data.shape().mesh(orientation);
-            float[][] smooth = SmoothNormals.compute(mesh);
-            float[][] wrapped = CurvedUV.compute(mesh, smooth);
-            List<Face> list = mesh.faces();
-            for (int f = 0; f < list.size(); f++) {
-                Face face = list.get(f);
-                Direction cull = cullDirection(face);
-                for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
-                    BakedQuad quad = bake(face, layer, smooth[f], wrapped[f], false);
-                    Map<Direction, List<BakedQuad>> sides = culled.computeIfAbsent(layer.layer(), l -> new EnumMap<>(Direction.class));
-                    List<BakedQuad> plain = unculled.computeIfAbsent(layer.layer(), l -> new ArrayList<>());
-                    if (cull != null) sides.computeIfAbsent(cull, d -> new ArrayList<>()).add(quad);
-                    else plain.add(quad);
-                }
-            }
-            Map<RenderType, LayerQuads> out = new LinkedHashMap<>();
-            culled.forEach((layer, sides) -> {
-                Map<Direction, List<BakedQuad>> frozen = new EnumMap<>(Direction.class);
-                sides.forEach((dir, quads) -> frozen.put(dir, List.copyOf(quads)));
-                out.put(layer, new LayerQuads(frozen, List.copyOf(unculled.get(layer))));
-            });
-            return out;
-        });
+        return BLOCKS.computeIfAbsent(new PartKey(data, orientation.index()),
+                key -> build(data, data.shape().mesh(orientation), false));
     }
 
-    public static ItemGeometry item(ShapeData data) {
+    public static net.fabricmc.fabric.api.renderer.v1.mesh.Mesh item(ShapeData data) {
         if (ITEMS.size() > MAX_CACHE) ITEMS.clear();
-        return ITEMS.computeIfAbsent(data, d -> {
-            MaterialFaces faces = MaterialFaces.of(d.material());
-            Mesh mesh = d.shape().mesh(ITEM_ORIENTATION);
-            List<BakedQuad> quads = new ArrayList<>();
-            boolean translucent = false;
-            float[][] smooth = SmoothNormals.compute(mesh);
-            float[][] wrapped = CurvedUV.compute(mesh, smooth);
-            List<Face> list = mesh.faces();
-            for (int f = 0; f < list.size(); f++) {
-                Face face = list.get(f);
-                for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
-                    quads.add(bake(face, layer, smooth[f], wrapped[f], true));
-                    translucent |= layer.layer() == RenderType.translucent();
-                }
+        return ITEMS.computeIfAbsent(data, d -> build(d, d.shape().mesh(ITEM_ORIENTATION), true));
+    }
+
+    private static net.fabricmc.fabric.api.renderer.v1.mesh.Mesh build(ShapeData data, Mesh mesh, boolean item) {
+        MaterialFaces faces = MaterialFaces.of(data.material());
+        MeshBuilder builder = renderer().meshBuilder();
+        QuadEmitter emitter = builder.getEmitter();
+        float[][] smooth = SmoothNormals.compute(mesh);
+        float[][] wrapped = CurvedUV.compute(mesh, smooth);
+        List<Face> list = mesh.faces();
+        for (int f = 0; f < list.size(); f++) {
+            Face face = list.get(f);
+            Direction cull = item ? null : cullDirection(face);
+            for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
+                emit(emitter, face, layer, smooth[f], wrapped[f], item, cull);
             }
-            return new ItemGeometry(List.copyOf(quads), translucent);
-        });
+        }
+        return builder.build();
     }
 
     /** Nearest axis direction of a face; ties go to up/down so slopes use top textures. */
@@ -129,22 +114,17 @@ public final class ShapeQuads {
     }
 
     /**
-     * Bakes one face. On curved surfaces each corner gets its smoothed normal; block quads
+     * Emits one face. On curved surfaces each corner gets its smoothed normal; block quads
      * also carry the matching brightness in their vertex colour (with direction shading and
      * block AO switched off), while item quads keep shading on so the item lighting reads the
      * smoothed normals instead.
      */
-    private static BakedQuad bake(Face face, FaceMaterial info, float[] smooth, float[] wrapped, boolean item) {
+    private static void emit(QuadEmitter out, Face face, FaceMaterial info, float[] smooth, float[] wrapped,
+                             boolean item, Direction cull) {
         Direction dir = dominant(face.normal());
         TextureAtlasSprite sprite = info.sprite();
         boolean curvedBlock = smooth != null && !item;
         FaceMaterial m = curvedBlock ? info.curved() : info;
-        QuadBakingVertexConsumer out = new QuadBakingVertexConsumer();
-        out.setTintIndex(m.tintIndex());
-        out.setDirection(dir);
-        out.setSprite(sprite);
-        out.setShade(m.shade());
-        out.setHasAmbientOcclusion(m.ambientOcclusion());
         float[] n = face.normal();
         float nl = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
         int corners = face.corners();
@@ -171,12 +151,16 @@ public final class ShapeQuads {
                 nx = n[0] / nl; ny = n[1] / nl; nz = n[2] / nl;
             }
             int color = curvedBlock ? gray(directionalShade(nx, ny, nz)) : 0xFFFFFFFF;
-            out.addVertex(x, y, z);
-            out.setColor(color);
-            out.setUv(sprite.getU(clamp(u)), sprite.getV(clamp(v)));
-            out.setNormal(nx, ny, nz);
+            out.pos(i, x, y, z);
+            out.color(i, color);
+            out.uv(i, sprite.getU(clamp(u)), sprite.getV(clamp(v)));
+            out.normal(i, nx, ny, nz);
         }
-        return out.bakeQuad();
+        out.nominalFace(dir);
+        out.cullFace(cull);
+        out.colorIndex(m.tintIndex());
+        out.material(material(m));
+        out.emit();
     }
 
     /** Minecraft's brightness for the six block sides, blended by how much the normal faces each. */
