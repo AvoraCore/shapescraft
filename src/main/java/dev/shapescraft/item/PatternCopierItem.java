@@ -51,7 +51,7 @@ public class PatternCopierItem extends Item {
                 copier.set(ModRegistry.SHAPE_DATA.get(), shaped.data());
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
                 if (player != null) {
-                    player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())));
+                    player.displayClientMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())), true);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -72,8 +72,8 @@ public class PatternCopierItem extends Item {
             int slot = wanted.isEmpty() ? -1 : inventory.findSlotMatchingItem(wanted);
             if (slot < 0) {
                 if (!level.isClientSide()) {
-                    player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_missing_material",
-                            pattern.material().getBlock().getName()).withStyle(ChatFormatting.RED));
+                    player.displayClientMessage(Component.translatable("message.shapescraft.pattern_missing_material",
+                            pattern.material().getBlock().getName()).withStyle(ChatFormatting.RED), true);
                 }
                 return InteractionResult.FAIL;
             }
@@ -89,7 +89,7 @@ public class PatternCopierItem extends Item {
         if (!level.isClientSide()) {
             shaped.setData(pattern);
             level.playSound(null, pos, SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.BLOCKS, 0.8f, 1.1f);
-            player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_applied"));
+            player.displayClientMessage(Component.translatable("message.shapescraft.pattern_applied"), true);
         }
         return InteractionResult.SUCCESS;
     }

@@ -7,7 +7,7 @@ import dev.shapescraft.geom.Shape;
 import dev.shapescraft.geom.ShapeLibrary;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
@@ -28,7 +28,7 @@ final class BlueprintIcons {
     }
 
     /** Draws the picture of the shape with the given library index into a square of {@code size} GUI pixels. */
-    static void draw(GuiGraphicsExtractor g, int shapeIndex, int x, int y, int size) {
+    static void draw(GuiGraphics g, int shapeIndex, int x, int y, int size) {
         Minecraft mc = Minecraft.getInstance();
         int wanted = size * Math.max(1, mc.getWindow().getGuiScale());
         if (wanted != pixels) build(mc, wanted);

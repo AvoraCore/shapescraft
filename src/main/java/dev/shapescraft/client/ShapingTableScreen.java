@@ -7,7 +7,7 @@ import dev.shapescraft.geom.ShapeLibrary;
 import dev.shapescraft.menu.ShapingTableMenu;
 import java.util.List;
 import java.util.stream.Collectors;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -55,7 +55,9 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     private boolean dragging;
 
     public ShapingTableScreen(ShapingTableMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 270, 214);
+        super(menu, inventory, title);
+        this.imageWidth = 270;
+        this.imageHeight = 214;
         this.inventoryLabelX = 55;
         this.inventoryLabelY = 121;
     }
@@ -99,8 +101,7 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-        super.extractBackground(g, mouseX, mouseY, partial);
+    protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
         g.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
 
         int hovered = indexAt(mouseX, mouseY);
@@ -115,15 +116,15 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
             Shape shape = ShapeLibrary.all().get(shown);
             Component name = Component.translatable(shape.translationKey());
             int cx = leftPos + GRID_X + GRID_W / 2;
-            g.text(font, name, cx - font.width(name) / 2, topPos + GRID_Y + GRID_H + 4, TEXT, false);
+            g.drawString(font, name, cx - font.width(name) / 2, topPos + GRID_Y + GRID_H + 4, TEXT, false);
             if (shown == selected) {
                 Component yield = Component.translatable("gui.shapescraft.yield", shape.yield());
-                g.text(font, yield, leftPos + 21 - font.width(yield) / 2, topPos + 94, TEXT, false);
+                g.drawString(font, yield, leftPos + 21 - font.width(yield) / 2, topPos + 94, TEXT, false);
             }
         }
     }
 
-    private void drawSheet(GuiGraphicsExtractor g, int hovered, int selected) {
+    private void drawSheet(GuiGraphics g, int hovered, int selected) {
         int x0 = leftPos + GRID_X, y0 = topPos + GRID_Y;
         frame(g, x0 - 1, y0 - 1, GRID_W + 2, GRID_H + 2);
         g.fill(x0, y0, x0 + GRID_W, y0 + GRID_H, PAPER);
@@ -138,8 +139,8 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
                 int x = x0 + col * CELL, y = y0 + row * CELL;
                 if (global == selected) {
                     g.fill(x + 1, y + 1, x + CELL, y + CELL, SELECTED_FILL);
-                    g.outline(x + 1, y + 1, CELL - 1, CELL - 1, SELECTED_FRAME);
-                    g.outline(x + 2, y + 2, CELL - 3, CELL - 3, SELECTED_FRAME);
+                    g.renderOutline(x + 1, y + 1, CELL - 1, CELL - 1, SELECTED_FRAME);
+                    g.renderOutline(x + 2, y + 2, CELL - 3, CELL - 3, SELECTED_FRAME);
                 } else if (global == hovered) {
                     g.fill(x + 1, y + 1, x + CELL, y + CELL, HOVER);
                 }
@@ -148,7 +149,7 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
         }
     }
 
-    private void drawScrollbar(GuiGraphicsExtractor g) {
+    private void drawScrollbar(GuiGraphics g) {
         int sx = leftPos + SCROLL_X, sy = topPos + GRID_Y;
         frame(g, sx - 1, sy - 1, 14, GRID_H + 2);
         g.fill(sx, sy, sx + 12, sy + GRID_H, 0xFF8B8B8B);
@@ -159,7 +160,7 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
         g.fill(sx + 1, knobY + 1, sx + 11, knobY + 14, active ? 0xFFC6C6C6 : 0xFF9A9A9A);
     }
 
-    private void drawCategories(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    private void drawCategories(GuiGraphics g, int mouseX, int mouseY) {
         int x0 = leftPos + LIST_X, y0 = topPos + GRID_Y;
         frame(g, x0 - 1, y0 - 1, LIST_W + 2, GRID_H + 2);
         g.fill(x0, y0, x0 + LIST_W, y0 + GRID_H, PAPER);
@@ -171,19 +172,19 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
             } else if (i == hover) {
                 g.fill(x0, y, x0 + LIST_W, y + LIST_ROW, HOVER);
             }
-            g.text(font, categoryLabel(i), x0 + 3, y + 2, TEXT, false);
+            g.drawString(font, categoryLabel(i), x0 + 3, y + 2, TEXT, false);
         }
     }
 
     /** A sunken vanilla-style frame around an area. */
-    private static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+    private static void frame(GuiGraphics g, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, 0xFFFFFFFF);
         g.fill(x, y, x + w - 1, y + h - 1, 0xFF373737);
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        super.extractTooltip(g, mouseX, mouseY);
+    protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        super.renderTooltip(g, mouseX, mouseY);
         int index = indexAt(mouseX, mouseY);
         if (index >= 0) {
             Shape shape = ShapeLibrary.all().get(index);

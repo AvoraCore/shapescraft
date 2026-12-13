@@ -22,8 +22,8 @@ public final class ShapesCraftClient {
                 e -> e.registerModel(ShapesCraft.id("shaped"), ShapedBlockModel.Unbaked.CODEC));
         modBus.addListener(RegisterItemModelsEvent.class,
                 e -> e.register(ShapesCraft.id("shaped"), ShapedItemModel.Unbaked.MAP_CODEC));
-        modBus.addListener(RegisterColorHandlersEvent.BlockTintSources.class,
-                e -> e.register(ShapeTint.sources(), ModRegistry.SHAPED_BLOCK.get()));
+        modBus.addListener(RegisterColorHandlersEvent.Block.class,
+                e -> e.register(ShapeTint.INSTANCE, ModRegistry.SHAPED_BLOCK.get()));
         modBus.addListener(RegisterMenuScreensEvent.class,
                 e -> e.register(ModRegistry.SHAPING_TABLE_MENU.get(), ShapingTableScreen::new));
         modBus.addListener(ModelEvent.BakingCompleted.class, e -> {

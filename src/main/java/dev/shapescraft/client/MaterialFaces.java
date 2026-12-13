@@ -5,14 +5,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.EmptyBlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -24,32 +26,32 @@ public final class MaterialFaces {
 
     private static final int MAX_LAYERS = 3;
 
-    private final BakedQuad.MaterialInfo[] sides = new BakedQuad.MaterialInfo[6];
+    private final FaceMaterial[] sides = new FaceMaterial[6];
     /** Every texture layer of each side, e.g. dirt plus the tinted grass edge of a grass block. */
-    private final List<List<BakedQuad.MaterialInfo>> layers = new ArrayList<>();
-    private final Material.Baked particle;
+    private final List<List<FaceMaterial>> layers = new ArrayList<>();
+    private final TextureAtlasSprite particle;
 
     private MaterialFaces(BlockState state) {
-        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
-        List<BlockStateModelPart> parts = new ArrayList<>();
-        model.collectParts(BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, RandomSource.create(42L), parts);
-        this.particle = model.particleMaterial();
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
+        List<BlockModelPart> parts = new ArrayList<>();
+        model.collectParts(EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(42L), parts);
+        this.particle = model.particleIcon();
 
-        BakedQuad.MaterialInfo any = null;
+        FaceMaterial any = null;
         for (Direction dir : Direction.values()) {
-            BakedQuad.MaterialInfo found = null;
-            for (BlockStateModelPart part : parts) {
+            FaceMaterial found = null;
+            for (BlockModelPart part : parts) {
                 List<BakedQuad> culled = part.getQuads(dir);
                 if (!culled.isEmpty()) {
-                    found = culled.getFirst().materialInfo();
+                    found = FaceMaterial.of(culled.getFirst(), part.getRenderType(state));
                     break;
                 }
             }
             if (found == null) {
-                for (BlockStateModelPart part : parts) {
+                for (BlockModelPart part : parts) {
                     for (BakedQuad quad : part.getQuads(null)) {
                         if (quad.direction() == dir) {
-                            found = quad.materialInfo();
+                            found = FaceMaterial.of(quad, part.getRenderType(state));
                             break;
                         }
                     }
@@ -57,20 +59,21 @@ public final class MaterialFaces {
                 }
             }
             sides[dir.get3DDataValue()] = found;
-            layers.add(collectLayers(parts, dir));
+            layers.add(collectLayers(parts, state, dir));
             if (any == null) any = found;
         }
         if (any == null) {
-            for (BlockStateModelPart part : parts) {
+            for (BlockModelPart part : parts) {
                 List<BakedQuad> all = part.getQuads(null);
                 if (!all.isEmpty()) {
-                    any = all.getFirst().materialInfo();
+                    any = FaceMaterial.of(all.getFirst(), part.getRenderType(state));
                     break;
                 }
             }
         }
         if (any == null) {
-            any = BakedQuad.MaterialInfo.of(particle, particle.sprite().transparency(), -1, true, 0, true);
+            ChunkSectionLayer layer = ItemBlockRenderTypes.getChunkRenderType(state);
+            any = new FaceMaterial(particle, layer, -1, true, 0, true);
         }
         for (int i = 0; i < 6; i++) {
             if (sides[i] == null) sides[i] = any;
@@ -87,26 +90,27 @@ public final class MaterialFaces {
     }
 
     /** The full-face quads a material draws on one side, in drawing order, without repeats. */
-    private static List<BakedQuad.MaterialInfo> collectLayers(List<BlockStateModelPart> parts, Direction dir) {
-        List<BakedQuad.MaterialInfo> out = new ArrayList<>();
-        for (BlockStateModelPart part : parts) {
+    private static List<FaceMaterial> collectLayers(List<BlockModelPart> parts, BlockState state, Direction dir) {
+        List<FaceMaterial> out = new ArrayList<>();
+        for (BlockModelPart part : parts) {
+            ChunkSectionLayer layer = part.getRenderType(state);
             for (BakedQuad quad : part.getQuads(dir)) {
-                BakedQuad.MaterialInfo info = quad.materialInfo();
+                FaceMaterial info = FaceMaterial.of(quad, layer);
                 if (!out.contains(info) && out.size() < MAX_LAYERS) out.add(info);
             }
         }
         return out;
     }
 
-    public List<BakedQuad.MaterialInfo> layers(Direction dir) {
+    public List<FaceMaterial> layers(Direction dir) {
         return layers.get(dir.get3DDataValue());
     }
 
-    public BakedQuad.MaterialInfo side(Direction dir) {
+    public FaceMaterial side(Direction dir) {
         return sides[dir.get3DDataValue()];
     }
 
-    public Material.Baked particle() {
+    public TextureAtlasSprite particle() {
         return particle;
     }
 }
