@@ -6,9 +6,7 @@ import dev.shapescraft.block.ShapedBlock;
 import dev.shapescraft.block.ShapedBlockEntity;
 import dev.shapescraft.geom.OutlineEdges;
 import dev.shapescraft.geom.Shape;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -36,16 +34,14 @@ public final class ShapeOutlineRenderer {
         event.addCustomRenderer((state, buffers, poseStack, translucentPass, levelState) -> {
             if (state.isTranslucent() != translucentPass) return true;
             Vec3 cam = levelState.cameraRenderState.pos;
-            Minecraft mc = Minecraft.getInstance();
-            float width = mc.getWindow().getAppropriateLineWidth();
             poseStack.pushPose();
             poseStack.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
             double lx = cam.x - pos.getX(), ly = cam.y - pos.getY(), lz = cam.z - pos.getZ();
             if (state.highContrast()) {
-                draw(buffers.getBuffer(RenderTypes.secondaryBlockOutline()), poseStack.last(), outline, lx, ly, lz, 0xFF000000, 7.0f);
+                draw(buffers.getBuffer(RenderType.secondaryBlockOutline()), poseStack.last(), outline, lx, ly, lz, 0xFF000000);
             }
-            int color = state.highContrast() ? -11010079 : ARGB.black(102);
-            draw(buffers.getBuffer(RenderTypes.lines()), poseStack.last(), outline, lx, ly, lz, color, width);
+            int color = state.highContrast() ? -11010079 : ARGB.color(102, 0xFF000000);
+            draw(buffers.getBuffer(RenderType.lines()), poseStack.last(), outline, lx, ly, lz, color);
             buffers.endLastBatch();
             poseStack.popPose();
             return true;
@@ -53,22 +49,22 @@ public final class ShapeOutlineRenderer {
     }
 
     private static void draw(VertexConsumer buffer, PoseStack.Pose pose, OutlineEdges.Outline outline,
-                             double cx, double cy, double cz, int color, float width) {
+                             double cx, double cy, double cz, int color) {
         float[] c = outline.creases();
         for (int k = 0; k < c.length; k += 6) {
-            line(buffer, pose, c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4], c[k + 5], color, width);
+            line(buffer, pose, c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4], c[k + 5], color);
         }
         OutlineEdges.forSilhouette(outline.silhouette(), cx, cy, cz,
-                (x1, y1, z1, x2, y2, z2) -> line(buffer, pose, x1, y1, z1, x2, y2, z2, color, width));
+                (x1, y1, z1, x2, y2, z2) -> line(buffer, pose, x1, y1, z1, x2, y2, z2, color));
     }
 
     private static void line(VertexConsumer buffer, PoseStack.Pose pose, float x1, float y1, float z1,
-                             float x2, float y2, float z2, int color, float width) {
+                             float x2, float y2, float z2, int color) {
         float nx = x2 - x1, ny = y2 - y1, nz = z2 - z1;
         float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         if (len < 1e-6f) return;
         nx /= len; ny /= len; nz /= len;
-        buffer.addVertex(pose, x1, y1, z1).setColor(color).setNormal(pose, nx, ny, nz).setLineWidth(width);
-        buffer.addVertex(pose, x2, y2, z2).setColor(color).setNormal(pose, nx, ny, nz).setLineWidth(width);
+        buffer.addVertex(pose, x1, y1, z1).setColor(color).setNormal(pose, nx, ny, nz);
+        buffer.addVertex(pose, x2, y2, z2).setColor(color).setNormal(pose, nx, ny, nz);
     }
 }

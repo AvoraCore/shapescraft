@@ -10,14 +10,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * All shape pictures for the shaping table, drawn once into one texture. The pictures are
  * rendered at the screen's real pixel size, so they stay sharp at every GUI scale.
  */
 final class BlueprintIcons {
-    private static final Identifier ID = ShapesCraft.id("dynamic/blueprint_icons");
+    private static final ResourceLocation ID = ShapesCraft.id("dynamic/blueprint_icons");
     private static final int COLS = 16;
 
     private static int pixels = -1;

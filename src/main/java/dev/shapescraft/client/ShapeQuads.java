@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.SimpleModelWrapper;
@@ -21,10 +20,8 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.QuadCollection;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.quad.BakedColors;
-import net.neoforged.neoforge.client.model.quad.BakedNormals;
+import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
 
 /** Turns shape meshes into baked quads textured with a material, with caching. */
 public final class ShapeQuads {
@@ -36,7 +33,7 @@ public final class ShapeQuads {
     }
 
     /** Item quads plus whether any of them needs translucent rendering. */
-    public record ItemGeometry(List<BakedQuad> quads, Vector3fc[] extents, boolean translucent) {
+    public record ItemGeometry(List<BakedQuad> quads, Vector3f[] extents, boolean translucent) {
     }
 
     private static final Map<PartKey, List<BlockModelPart>> PARTS = new ConcurrentHashMap<>();
@@ -64,7 +61,7 @@ public final class ShapeQuads {
                 Face face = list.get(f);
                 Direction cull = cullDirection(face);
                 for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
-                    BakedQuad quad = bake(face, layer, smooth[f], wrapped[f]);
+                    BakedQuad quad = bake(face, layer, smooth[f], wrapped[f], false, null);
                     QuadCollection.Builder builder = builders.computeIfAbsent(layer.layer(), l -> new QuadCollection.Builder());
                     if (cull != null) builder.addCulledFace(cull, quad);
                     else builder.addUnculledFace(quad);
@@ -82,7 +79,7 @@ public final class ShapeQuads {
             MaterialFaces faces = MaterialFaces.of(d.material());
             Mesh mesh = d.shape().mesh(ITEM_ORIENTATION);
             List<BakedQuad> quads = new ArrayList<>();
-            Set<Vector3fc> extents = new HashSet<>();
+            Set<Vector3f> extents = new HashSet<>();
             boolean translucent = false;
             float[][] smooth = SmoothNormals.compute(mesh);
             float[][] wrapped = CurvedUV.compute(mesh, smooth);
@@ -90,13 +87,11 @@ public final class ShapeQuads {
             for (int f = 0; f < list.size(); f++) {
                 Face face = list.get(f);
                 for (FaceMaterial layer : faces.layers(dominant(face.normal()))) {
-                    BakedQuad quad = bake(face, layer, smooth[f], wrapped[f]);
-                    quads.add(quad);
+                    quads.add(bake(face, layer, smooth[f], wrapped[f], true, extents));
                     translucent |= layer.layer() == ChunkSectionLayer.TRANSLUCENT;
-                    for (int i = 0; i < 4; i++) extents.add(quad.position(i));
                 }
             }
-            return new ItemGeometry(List.copyOf(quads), extents.toArray(Vector3fc[]::new), translucent);
+            return new ItemGeometry(List.copyOf(quads), extents.toArray(Vector3f[]::new), translucent);
         });
     }
 
@@ -126,11 +121,26 @@ public final class ShapeQuads {
         return dir;
     }
 
-    private static BakedQuad bake(Face face, FaceMaterial info, float[] smooth, float[] wrapped) {
+    /**
+     * Bakes one face. On curved surfaces each corner gets its smoothed normal; block quads
+     * also carry the matching brightness in their vertex colour (with direction shading and
+     * block AO switched off), while item quads keep shading on so the item lighting reads the
+     * smoothed normals instead.
+     */
+    private static BakedQuad bake(Face face, FaceMaterial info, float[] smooth, float[] wrapped, boolean item, Set<Vector3f> extents) {
         Direction dir = dominant(face.normal());
         TextureAtlasSprite sprite = info.sprite();
-        Vector3f[] pos = new Vector3f[4];
-        long[] uv = new long[4];
+        boolean curvedBlock = smooth != null && !item;
+        FaceMaterial m = curvedBlock ? info.curved() : info;
+        QuadBakingVertexConsumer out = new QuadBakingVertexConsumer();
+        out.setTintIndex(m.tintIndex());
+        out.setDirection(dir);
+        out.setSprite(sprite);
+        out.setShade(m.shade());
+        out.setLightEmission(m.lightEmission());
+        out.setHasAmbientOcclusion(m.ambientOcclusion());
+        float[] n = face.normal();
+        float nl = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
         int corners = face.corners();
         for (int i = 0; i < 4; i++) {
             int k = Math.min(i, corners - 1);
@@ -148,27 +158,20 @@ public final class ShapeQuads {
                 u = wrapped[k * 2];
                 v = wrapped[k * 2 + 1];
             }
-            pos[i] = new Vector3f(x, y, z);
-            uv[i] = UVPair.pack(sprite.getU(clamp(u)), sprite.getV(clamp(v)));
+            float nx, ny, nz;
+            if (smooth != null) {
+                nx = smooth[k * 3]; ny = smooth[k * 3 + 1]; nz = smooth[k * 3 + 2];
+            } else {
+                nx = n[0] / nl; ny = n[1] / nl; nz = n[2] / nl;
+            }
+            int color = curvedBlock ? gray(directionalShade(nx, ny, nz)) : 0xFFFFFFFF;
+            out.addVertex(x, y, z);
+            out.setColor(color);
+            out.setUv(sprite.getU(clamp(u)), sprite.getV(clamp(v)));
+            out.setNormal(nx, ny, nz);
+            if (extents != null) extents.add(new Vector3f(x, y, z));
         }
-        if (smooth == null) {
-            return new BakedQuad(pos[0], pos[1], pos[2], pos[3], uv[0], uv[1], uv[2], uv[3], info.tintIndex(), dir, sprite,
-                    info.shade(), info.lightEmission(), BakedNormals.UNSPECIFIED, BakedColors.DEFAULT, info.ambientOcclusion());
-        }
-        // curved surface: light each corner by its smoothed normal instead of the whole facet by
-        // its nearest axis, which would give visible bands; block AO is left out for the same reason
-        int[] colors = new int[4];
-        int[] normals = new int[4];
-        for (int i = 0; i < 4; i++) {
-            int k = Math.min(i, corners - 1);
-            float nx = smooth[k * 3], ny = smooth[k * 3 + 1], nz = smooth[k * 3 + 2];
-            colors[i] = gray(directionalShade(nx, ny, nz));
-            normals[i] = BakedNormals.pack(nx, ny, nz);
-        }
-        FaceMaterial c = info.curved();
-        return new BakedQuad(pos[0], pos[1], pos[2], pos[3], uv[0], uv[1], uv[2], uv[3], c.tintIndex(), dir, sprite,
-                c.shade(), c.lightEmission(), BakedNormals.of(normals[0], normals[1], normals[2], normals[3]),
-                BakedColors.of(colors[0], colors[1], colors[2], colors[3]), c.ambientOcclusion());
+        return out.bakeQuad();
     }
 
     /** Minecraft's brightness for the six block sides, blended by how much the normal faces each. */

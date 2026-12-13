@@ -13,7 +13,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,7 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
  * middle and the list of categories on the right.
  */
 public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu> {
-    private static final Identifier BACKGROUND = ShapesCraft.id("textures/gui/shaping_table.png");
+    private static final ResourceLocation BACKGROUND = ShapesCraft.id("textures/gui/shaping_table.png");
     private static final int COLS = 6;
     private static final int ROWS = 4;
     private static final int CELL = 22;
@@ -139,8 +139,8 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
                 int x = x0 + col * CELL, y = y0 + row * CELL;
                 if (global == selected) {
                     g.fill(x + 1, y + 1, x + CELL, y + CELL, SELECTED_FILL);
-                    g.renderOutline(x + 1, y + 1, CELL - 1, CELL - 1, SELECTED_FRAME);
-                    g.renderOutline(x + 2, y + 2, CELL - 3, CELL - 3, SELECTED_FRAME);
+                    outline(g, x + 1, y + 1, CELL - 1, CELL - 1, SELECTED_FRAME);
+                    outline(g, x + 2, y + 2, CELL - 3, CELL - 3, SELECTED_FRAME);
                 } else if (global == hovered) {
                     g.fill(x + 1, y + 1, x + CELL, y + CELL, HOVER);
                 }
@@ -174,6 +174,14 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
             }
             g.drawString(font, categoryLabel(i), x0 + 3, y + 2, TEXT, false);
         }
+    }
+
+    /** A one pixel wide rectangle outline. */
+    private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x, y, x + w, y + 1, color);
+        g.fill(x, y + h - 1, x + w, y + h, color);
+        g.fill(x, y + 1, x + 1, y + h - 1, color);
+        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 
     /** A sunken vanilla-style frame around an area. */

@@ -13,11 +13,11 @@ import net.minecraft.client.renderer.item.ModelRenderProperties;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.ResolvedModel;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /** Item model for shaped pieces; geometry and tint come from the stack's shape data. */
 public final class ShapedItemModel implements ItemModel {
@@ -40,14 +40,14 @@ public final class ShapedItemModel implements ItemModel {
             tints[i] = ShapeTint.itemColor(data.material(), i);
         }
         layer.setExtents(geometry::extents);
-        layer.setRenderType(geometry.translucent() ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockSheet());
+        layer.setRenderType(geometry.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet());
         properties.applyToLayer(layer, displayContext);
         layer.prepareQuadList().addAll(geometry.quads());
     }
 
-    public record Unbaked(Identifier base) implements ItemModel.Unbaked {
+    public record Unbaked(ResourceLocation base) implements ItemModel.Unbaked {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Identifier.CODEC.fieldOf("base").forGetter(Unbaked::base)
+                ResourceLocation.CODEC.fieldOf("base").forGetter(Unbaked::base)
         ).apply(i, Unbaked::new));
 
         @Override
