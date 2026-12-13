@@ -1,0 +1,6 @@
+{
+  "fabric:type": "shapescraft:shaped",
+  "textures": {
+    "particle": "minecraft:block/oak_planks"
+  }
+}

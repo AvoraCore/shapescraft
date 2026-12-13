@@ -1,0 +1,72 @@
+// Shared by build.neoforge.gradle, build.fabric.gradle and build.forge.gradle.
+// The node's own gradle.properties (versions/<node>/) holds minecraft_version and the loader versions.
+
+ext.loader = project.name.substring(project.name.lastIndexOf('-') + 1)
+
+static int compareMc(String a, String b) {
+    def x = a.tokenize('.')*.toInteger(), y = b.tokenize('.')*.toInteger()
+    for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
+        int c = (i < x.size() ? x[i] : 0) <=> (i < y.size() ? y[i] : 0)
+        if (c) return c
+    }
+    return 0
+}
+ext.mcAtLeast = { String v -> compareMc(minecraft_version, v) >= 0 }
+ext.java_version = mcAtLeast('26.1') ? 25 : mcAtLeast('1.20.5') ? 21 : 17
+
+group = mod_group_id
+base.archivesName = mod_id
+version = loader == 'neoforge' ? "${mod_version}+${minecraft_version}" : "${mod_version}+${minecraft_version}-${loader}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version
+}
+
+// Resources: src/main/resources for every node, plus each src/main/res/<condition>/ whose condition holds.
+// A condition is tokens joined by '_': a loader name, from-<mc> (at least) or until-<mc> (below).
+boolean holds(String condition) {
+    condition.tokenize('_').every { tok ->
+        if (tok.startsWith('from-')) return mcAtLeast(tok.substring(5))
+        if (tok.startsWith('until-')) return !mcAtLeast(tok.substring(6))
+        if (tok in ['neoforge', 'fabric', 'forge']) return tok == loader
+        throw new GradleException("Unknown resource condition '$tok' in src/main/res/$condition")
+    }
+}
+rootProject.file('src/main/res').eachDir { dir ->
+    if (holds(dir.name)) sourceSets.main.resources.srcDir(dir)
+}
+
+processResources {
+    def props = [
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            version                : mod_version,
+            mod_authors            : mod_authors,
+            mod_license            : mod_license,
+            mod_description        : mod_description,
+            minecraft_version      : loader == 'fabric' ? minecraft_version_range : minecraft_version,
+            minecraft_version_range: findProperty('minecraft_version_range') ?: '',
+            loader_version_range   : findProperty('loader_version_range') ?: '',
+            neo_version            : findProperty('neo_version') ?: '',
+            neo_version_range      : findProperty('neo_version_range') ?: '',
+            forge_version          : findProperty('forge_version') ?: '',
+            forge_version_range    : findProperty('forge_version_range') ?: '',
+            loader_version         : findProperty('loader_version') ?: '',
+            java_version           : java_version,
+            fabricloader_min       : mcAtLeast('1.21.4') ? '0.18.0' : '0.16.0',
+            client_mixin           : mcAtLeast('1.21.4') ? 'ClientLevelMixin' : 'ParticleEngineMixin',
+    ]
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'fabric.mod.json', 'shapescraft.mixins.json']) {
+        expand props
+    }
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { "LICENSE_${mod_id}" }
+    }
+}
