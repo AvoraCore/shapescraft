@@ -1,79 +1,68 @@
 package dev.shapescraft.client;
 
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonObject;
 import dev.shapescraft.block.ShapedBlock;
-import dev.shapescraft.block.ShapedBlockEntity;
 import dev.shapescraft.item.ShapeData;
-import java.util.ArrayList;
+import dev.shapescraft.item.ShapedBlockItem;
+import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
-import net.minecraft.client.renderer.RenderType;
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
+import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
+import net.minecraft.client.resources.model.UnbakedModel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.IDynamicBakedModel;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
-import net.minecraftforge.client.model.geometry.IGeometryLoader;
-import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Block and item model that builds its geometry from the shape and material: for blocks
- * from the block entity's model data, for items from the stack (through the item overrides).
+ * from the block entity's render data, for items from the stack.
  */
-public final class ShapedBlockModel implements IDynamicBakedModel {
+public final class ShapedBlockModel implements BakedModel, FabricBakedModel {
     private final TextureAtlasSprite fallbackParticle;
     private final ItemTransforms transforms;
-    private final ItemOverrides overrides;
 
     private ShapedBlockModel(TextureAtlasSprite fallbackParticle, ItemTransforms transforms) {
         this.fallbackParticle = fallbackParticle;
         this.transforms = transforms;
-        this.overrides = new ShapedItemModel.Overrides(transforms);
-    }
-
-    private static Map<RenderType, ShapeQuads.LayerQuads> geometry(@Nullable BlockState state, ModelData extraData) {
-        ShapeData data = extraData.get(ShapedBlockEntity.SHAPE_PROPERTY);
-        if (data == null || state == null || !(state.getBlock() instanceof ShapedBlock)) return Map.of();
-        return ShapeQuads.block(data, ShapedBlock.orientation(state));
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
-                                    ModelData extraData, @Nullable RenderType renderType) {
-        Map<RenderType, ShapeQuads.LayerQuads> geometry = geometry(state, extraData);
-        if (geometry.isEmpty()) return List.of();
-        if (renderType != null) {
-            ShapeQuads.LayerQuads layer = geometry.get(renderType);
-            return layer == null ? List.of() : layer.get(side);
-        }
-        List<BakedQuad> all = new ArrayList<>();
-        geometry.values().forEach(layer -> all.addAll(layer.get(side)));
-        return all;
+    public boolean isVanillaAdapter() {
+        return false;
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        Map<RenderType, ShapeQuads.LayerQuads> geometry = geometry(state, data);
-        return geometry.isEmpty() ? ChunkRenderTypeSet.none() : ChunkRenderTypeSet.of(geometry.keySet());
+    public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos,
+                               Supplier<RandomSource> random, RenderContext context) {
+        if (!(state.getBlock() instanceof ShapedBlock)) return;
+        if (!(level.getBlockEntityRenderData(pos) instanceof ShapeData data)) return;
+        ShapeQuads.block(data, ShapedBlock.orientation(state)).outputTo(context.getEmitter());
     }
 
     @Override
-    public TextureAtlasSprite getParticleIcon(ModelData data) {
-        ShapeData shape = data.get(ShapedBlockEntity.SHAPE_PROPERTY);
-        return shape != null ? MaterialFaces.of(shape.material()).particle() : fallbackParticle;
+    public void emitItemQuads(ItemStack stack, Supplier<RandomSource> random, RenderContext context) {
+        ShapeQuads.item(ShapedBlockItem.data(stack)).outputTo(context.getEmitter());
+    }
+
+    @Override
+    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+        return List.of();
     }
 
     @Override
@@ -108,27 +97,34 @@ public final class ShapedBlockModel implements IDynamicBakedModel {
 
     @Override
     public ItemOverrides getOverrides() {
-        return overrides;
+        return ItemOverrides.EMPTY;
     }
 
-    public static final class Geometry implements IUnbakedGeometry<Geometry> {
+    /** Unbaked form; takes the item transforms of {@code minecraft:block/block}. */
+    public static final class Unbaked implements UnbakedModel {
+        private static final ResourceLocation BLOCK = new ResourceLocation("block/block");
+        private static final Material PARTICLE = new Material(TextureAtlas.LOCATION_BLOCKS,
+                new ResourceLocation("block/oak_planks"));
+        private ItemTransforms transforms = ItemTransforms.NO_TRANSFORMS;
+
         @Override
-        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
-                               ModelState modelState, ItemOverrides overrides, net.minecraft.resources.ResourceLocation modelLocation) {
-            TextureAtlasSprite particle = spriteGetter.apply(context.getMaterial("particle"));
-            return new ShapedBlockModel(particle, context.getTransforms());
-        }
-    }
-
-    public static final class Loader implements IGeometryLoader<Geometry> {
-        public static final Loader INSTANCE = new Loader();
-
-        private Loader() {
+        public Collection<ResourceLocation> getDependencies() {
+            return List.of(BLOCK);
         }
 
         @Override
-        public Geometry read(JsonObject json, JsonDeserializationContext context) {
-            return new Geometry();
+        public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) {
+            if (resolver.apply(BLOCK) instanceof BlockModel block) {
+                block.resolveParents(resolver);
+                transforms = block.getTransforms();
+            }
+        }
+
+        @Override
+        public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ResourceLocation location) {
+            MaterialFaces.clearCache();
+            ShapeQuads.clearCache();
+            return new ShapedBlockModel(sprites.apply(PARTICLE), transforms);
         }
     }
 }

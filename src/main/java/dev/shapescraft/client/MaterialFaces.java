@@ -13,7 +13,6 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.model.data.ModelData;
 
 /**
  * The texture, render layer and tint of each side of a material block, looked up once
@@ -32,8 +31,8 @@ public final class MaterialFaces {
 
     private MaterialFaces(BlockState state) {
         BakedModel model = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
-        List<RenderType> renderTypes = List.copyOf(model.getRenderTypes(state, RandomSource.create(SEED), ModelData.EMPTY).asList());
-        this.particle = model.getParticleIcon(ModelData.EMPTY);
+        List<RenderType> renderTypes = List.of(ItemBlockRenderTypes.getChunkRenderType(state));
+        this.particle = model.getParticleIcon();
 
         FaceMaterial any = null;
         for (Direction dir : Direction.values()) {
@@ -80,7 +79,7 @@ public final class MaterialFaces {
     }
 
     private static List<BakedQuad> quads(BakedModel model, BlockState state, Direction dir, RenderType type) {
-        return model.getQuads(state, dir, RandomSource.create(SEED), ModelData.EMPTY, type);
+        return model.getQuads(state, dir, RandomSource.create(SEED));
     }
 
     public static MaterialFaces of(BlockState state) {

@@ -32,7 +32,7 @@ public class ShapedBlockItem extends BlockItem {
     }
 
     public static ItemStack create(ShapeData data, int count) {
-        ItemStack stack = new ItemStack(ModRegistry.SHAPED_BLOCK_ITEM.get(), count);
+        ItemStack stack = new ItemStack(ModRegistry.SHAPED_BLOCK_ITEM, count);
         stack.getOrCreateTag().put(ShapeData.TAG, data.save());
         return stack;
     }

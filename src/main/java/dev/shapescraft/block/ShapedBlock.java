@@ -28,7 +28,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -101,11 +100,6 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientBlockExtensions> consumer) {
-        consumer.accept(dev.shapescraft.client.ShapedBlockParticles.INSTANCE);
-    }
-
-    @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ShapedBlockEntity(pos, state);
     }
@@ -154,13 +148,19 @@ public class ShapedBlock extends BaseEntityBlock {
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (be instanceof ShapedBlockEntity shaped) {
+            // a piece needs the same tool as its material to drop, like stone needs a pickaxe
+            BlockState material = shaped.material();
+            ItemStack tool = params.getOptionalParameter(LootContextParams.TOOL);
+            if (material.requiresCorrectToolForDrops() && (tool == null || !tool.isCorrectToolForDrops(material))) {
+                return List.of();
+            }
             return List.of(ShapedBlockItem.create(shaped.data(), 1));
         }
         return List.of();
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
             return ShapedBlockItem.create(be.data(), 1);
         }
@@ -177,12 +177,6 @@ public class ShapedBlock extends BaseEntityBlock {
     }
 
     @Override
-    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.getSoundType(level, pos, entity) : super.getSoundType(state, level, pos, entity);
-    }
-
-    @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         BlockState material = materialAt(level, pos);
         if (material != null && !material.isAir()) {
@@ -191,16 +185,4 @@ public class ShapedBlock extends BaseEntityBlock {
         return super.getDestroyProgress(state, player, level, pos);
     }
 
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.getExplosionResistance(level, pos, explosion) : super.getExplosionResistance(state, level, pos, explosion);
-    }
-
-    /** A piece needs the same tool as its material to drop, like stone needs a pickaxe. */
-    @Override
-    public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
-        BlockState material = materialAt(level, pos);
-        return material != null ? material.canHarvestBlock(level, pos, player) : super.canHarvestBlock(state, level, pos, player);
-    }
 }

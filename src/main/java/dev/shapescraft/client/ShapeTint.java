@@ -1,6 +1,5 @@
 package dev.shapescraft.client;
 
-import dev.shapescraft.block.ShapedBlockEntity;
 import dev.shapescraft.item.ShapeData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColor;
@@ -20,8 +19,7 @@ public final class ShapeTint implements BlockColor {
     @Override
     public int getColor(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int tintIndex) {
         if (level == null || pos == null) return -1;
-        if (!(level.getBlockEntity(pos) instanceof ShapedBlockEntity be)) return -1;
-        ShapeData data = be.data();
+        if (!(level.getBlockEntityRenderData(pos) instanceof ShapeData data)) return -1;
         return Minecraft.getInstance().getBlockColors().getColor(data.material(), level, pos, tintIndex);
     }
 

@@ -11,18 +11,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
+import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
+import net.minecraft.server.level.ServerLevel;
 
-/** Remembers the material and shape of a placed piece. Never ticks. */
-public class ShapedBlockEntity extends BlockEntity {
-    /** Model data handed to the client renderer. */
-    public static final ModelProperty<ShapeData> SHAPE_PROPERTY = new ModelProperty<>();
-
+/** Remembers the material and shape of a placed piece. */
+public class ShapedBlockEntity extends BlockEntity implements RenderDataBlockEntity {
     private ShapeData data = ShapeData.DEFAULT;
 
     public ShapedBlockEntity(BlockPos pos, BlockState state) {
-        super(ModRegistry.SHAPED_BLOCK_ENTITY.get(), pos, state);
+        super(ModRegistry.SHAPED_BLOCK_ENTITY, pos, state);
     }
 
     public ShapeData data() {
@@ -49,26 +46,22 @@ public class ShapedBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
             }
         }
-        onClientDataChanged();
+        onDataChanged();
     }
 
-    private void onClientDataChanged() {
-        if (level != null && level.isClientSide()) {
-            requestModelDataUpdate();
+    private void onDataChanged() {
+        if (level == null) return;
+        syncLight();
+        if (level.isClientSide()) {
+            // redraw the chunk section with the new shape
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);
         }
     }
 
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        syncLight();
-    }
-
     /**
-     * Pieces made by commands or structures come without the light of their material in the
-     * block state; fix that on the next server tick. Chunks that load from disk already have it.
+     * The material decides how much light the piece gives. The value lives in the block state, which
+     * the light engine can read off-thread. Pieces made by commands or structures get it on the next tick.
      */
     private void syncLight() {
         if (!(level instanceof ServerLevel server)) return;
@@ -94,7 +87,7 @@ public class ShapedBlockEntity extends BlockEntity {
         ShapeData read = ShapeData.read(input);
         data = read != null ? read : ShapeData.DEFAULT;
         syncLight();
-        onClientDataChanged();
+        onDataChanged();
     }
 
     @Override
@@ -110,14 +103,9 @@ public class ShapedBlockEntity extends BlockEntity {
         return tag;
     }
 
+    /** Handed to the client renderer. */
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-        CompoundTag tag = pkt.getTag();
-        if (tag != null) load(tag);
-    }
-
-    @Override
-    public ModelData getModelData() {
-        return ModelData.builder().with(SHAPE_PROPERTY, data).build();
+    public ShapeData getRenderData() {
+        return data;
     }
 }
