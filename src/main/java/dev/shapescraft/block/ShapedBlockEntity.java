@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
 
@@ -62,11 +63,24 @@ public class ShapedBlockEntity extends BlockEntity {
         }
     }
 
-    /** The material decides how much light the piece gives, so light has to be redone when it changes. */
+    /**
+     * The material decides how much light the piece gives. The value is kept in the chunk's
+     * auxiliary light manager: the server computes light off-thread, where block entities cannot
+     * be read. Changing the value also redoes the light around the piece.
+     */
     private void relight() {
-        if (level != null) {
-            level.getLightEngine().checkBlock(worldPosition);
+        if (level == null) return;
+        AuxiliaryLightManager lights = level.getAuxLightManager(worldPosition);
+        if (lights != null) {
+            lights.setLightAt(worldPosition, data.material().getLightEmission(level, worldPosition));
         }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        // pieces saved before their light was kept in the chunk get it when they load
+        relight();
     }
 
     @Override
