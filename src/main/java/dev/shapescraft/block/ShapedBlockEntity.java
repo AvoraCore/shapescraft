@@ -47,17 +47,18 @@ public class ShapedBlockEntity extends BlockEntity {
         if (level != null) {
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
-            relight();
         }
         onDataChanged();
     }
 
     private void onDataChanged() {
-        if (level != null && level.isClientSide()) {
+        if (level == null) return;
+        // also on the server, so pieces placed by commands or structures light up right away
+        relight();
+        if (level.isClientSide()) {
             requestModelDataUpdate();
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);
-            relight();
         }
     }
 
