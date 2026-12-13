@@ -11,7 +11,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 
 /**
  * Draws the selection outline of shaped blocks along the real edges of their model
@@ -22,30 +33,35 @@ public final class ShapeOutlineRenderer {
     private ShapeOutlineRenderer() {
     }
 
-    public static void onExtract(ExtractBlockOutlineRenderStateEvent event) {
-        if (!(event.getBlockState().getBlock() instanceof ShapedBlock)) return;
-        BlockEntity be = event.getLevel().getBlockEntity(event.getBlockPos());
+    public static void onHighlight(RenderHighlightEvent.Block event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        BlockPos pos = event.getTarget().getBlockPos();
+        BlockState blockState = level.getBlockState(pos);
+        if (!(blockState.getBlock() instanceof ShapedBlock)) return;
+        if (!level.getWorldBorder().isWithinBounds(pos)) return;
+        BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof ShapedBlockEntity shaped)) return;
         Shape shape = shaped.shape();
         if (!shape.outlineReady()) return; // still being computed in the background: keep the vanilla box
-        OutlineEdges.Outline outline = shape.outline(ShapedBlock.orientation(event.getBlockState()));
-        BlockPos pos = event.getBlockPos().immutable();
+        event.setCanceled(true);
+        if (ClientHooks.isInTranslucentBlockOutlinePass(level, pos, blockState) != event.isForTranslucentBlocks()) return;
+        OutlineEdges.Outline outline = shape.outline(ShapedBlock.orientation(blockState));
 
-        event.addCustomRenderer((state, buffers, poseStack, translucentPass, levelState) -> {
-            if (state.isTranslucent() != translucentPass) return true;
-            Vec3 cam = levelState.cameraRenderState.pos;
-            poseStack.pushPose();
-            poseStack.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
-            double lx = cam.x - pos.getX(), ly = cam.y - pos.getY(), lz = cam.z - pos.getZ();
-            if (state.highContrast()) {
-                draw(buffers.getBuffer(RenderType.secondaryBlockOutline()), poseStack.last(), outline, lx, ly, lz, 0xFF000000);
-            }
-            int color = state.highContrast() ? -11010079 : ARGB.color(102, 0xFF000000);
-            draw(buffers.getBuffer(RenderType.lines()), poseStack.last(), outline, lx, ly, lz, color);
-            buffers.endLastBatch();
-            poseStack.popPose();
-            return true;
-        });
+        PoseStack poseStack = event.getPoseStack();
+        MultiBufferSource buffers = event.getMultiBufferSource();
+        Vec3 cam = event.getCamera().getPosition();
+        boolean highContrast = Minecraft.getInstance().options.highContrastBlockOutline().get();
+        poseStack.pushPose();
+        poseStack.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
+        double lx = cam.x - pos.getX(), ly = cam.y - pos.getY(), lz = cam.z - pos.getZ();
+        if (highContrast) {
+            draw(buffers.getBuffer(RenderType.secondaryBlockOutline()), poseStack.last(), outline, lx, ly, lz, 0xFF000000);
+        }
+        int color = highContrast ? -11010079 : ARGB.color(102, 0xFF000000);
+        draw(buffers.getBuffer(RenderType.lines()), poseStack.last(), outline, lx, ly, lz, color);
+        if (buffers instanceof MultiBufferSource.BufferSource source) source.endLastBatch();
+        poseStack.popPose();
     }
 
     private static void draw(VertexConsumer buffer, PoseStack.Pose pose, OutlineEdges.Outline outline,

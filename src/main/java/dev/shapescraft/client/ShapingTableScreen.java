@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -202,8 +201,8 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int row = categoryAt(event.x(), event.y());
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int row = categoryAt(mouseX, mouseY);
         if (row != Integer.MIN_VALUE) {
             if (row != category) {
                 selectCategory(row);
@@ -211,29 +210,29 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
             }
             return true;
         }
-        int index = indexAt(event.x(), event.y());
+        int index = indexAt(mouseX, mouseY);
         if (index >= 0 && menu.clickMenuButton(minecraft.player, index)) {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0f));
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
             return true;
         }
-        double sx = event.x() - leftPos - SCROLL_X;
-        double sy = event.y() - topPos - GRID_Y;
+        double sx = mouseX - leftPos - SCROLL_X;
+        double sy = mouseY - topPos - GRID_Y;
         if (sx >= 0 && sx < 12 && sy >= 0 && sy < GRID_H) {
             dragging = true;
-            dragTo(event.y());
+            dragTo(mouseY);
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (dragging && hiddenRows() > 0) {
-            dragTo(event.y());
+            dragTo(mouseY);
             return true;
         }
-        return super.mouseDragged(event, dx, dy);
+        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     private void dragTo(double mouseY) {
@@ -247,9 +246,9 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         dragging = false;
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override

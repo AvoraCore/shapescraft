@@ -17,12 +17,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
@@ -45,18 +47,18 @@ public final class ModRegistry {
             COMPONENTS.registerComponentType("shape", b -> b.persistent(ShapeData.CODEC).networkSynchronized(ShapeData.STREAM_CODEC));
 
     public static final DeferredBlock<ShapedBlock> SHAPED_BLOCK = BLOCKS.registerBlock("shaped_block", ShapedBlock::new,
-            p -> p.mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion().dynamicShape()
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion().dynamicShape()
                     .isSuffocating((s, l, pos) -> false));
     public static final DeferredBlock<ShapingTableBlock> SHAPING_TABLE = BLOCKS.registerBlock("shaping_table", ShapingTableBlock::new,
-            p -> p.mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD).noOcclusion());
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD).noOcclusion());
 
     public static final DeferredItem<ShapedBlockItem> SHAPED_BLOCK_ITEM = ITEMS.registerItem("shaped_block",
-            p -> new ShapedBlockItem(SHAPED_BLOCK.get(), p), p -> p.component(SHAPE_DATA.get(), ShapeData.DEFAULT));
+            p -> new ShapedBlockItem(SHAPED_BLOCK.get(), p.component(SHAPE_DATA.get(), ShapeData.DEFAULT)));
     public static final DeferredItem<BlockItem> SHAPING_TABLE_ITEM = ITEMS.registerSimpleBlockItem(SHAPING_TABLE);
     public static final DeferredItem<TurningKeyItem> TURNING_KEY = ITEMS.registerItem("turning_key", TurningKeyItem::new,
-            p -> p.stacksTo(1));
+            new Item.Properties().stacksTo(1));
     public static final DeferredItem<PatternCopierItem> PATTERN_COPIER = ITEMS.registerItem("pattern_copier", PatternCopierItem::new,
-            p -> p.stacksTo(1));
+            new Item.Properties().stacksTo(1));
 
     public static final Supplier<BlockEntityType<ShapedBlockEntity>> SHAPED_BLOCK_ENTITY = BLOCK_ENTITIES.register("shaped_block",
             () -> new BlockEntityType<>(ShapedBlockEntity::new, SHAPED_BLOCK.get()));

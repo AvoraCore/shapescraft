@@ -14,7 +14,7 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +29,7 @@ public final class ShapedItemModel implements ItemModel {
 
     @Override
     public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext,
-                       @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
+                       @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed) {
         ShapeData data = ShapedBlockItem.data(item);
         ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
         output.appendModelIdentityElement(this);

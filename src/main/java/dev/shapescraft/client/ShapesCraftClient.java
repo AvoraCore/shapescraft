@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import dev.shapescraft.geom.ShapeLibrary;
@@ -32,7 +32,7 @@ public final class ShapesCraftClient {
         });
         modBus.addListener(RegisterClientExtensionsEvent.class,
                 e -> e.registerBlock(ShapedBlockParticles.INSTANCE, ModRegistry.SHAPED_BLOCK.get()));
-        NeoForge.EVENT_BUS.addListener(ExtractBlockOutlineRenderStateEvent.class, ShapeOutlineRenderer::onExtract);
+        NeoForge.EVENT_BUS.addListener(RenderHighlightEvent.Block.class, ShapeOutlineRenderer::onHighlight);
         ShapeLibrary.warmUpOutlines();
     }
 }
