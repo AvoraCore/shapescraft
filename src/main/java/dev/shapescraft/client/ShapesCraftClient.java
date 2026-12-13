@@ -6,7 +6,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
+
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -18,8 +18,8 @@ import dev.shapescraft.geom.ShapeLibrary;
 @Mod(value = ShapesCraft.MOD_ID, dist = Dist.CLIENT)
 public final class ShapesCraftClient {
     public ShapesCraftClient(IEventBus modBus) {
-        modBus.addListener(RegisterBlockStateModels.class,
-                e -> e.registerModel(ShapesCraft.id("shaped"), ShapedBlockModel.Unbaked.CODEC));
+        modBus.addListener(ModelEvent.RegisterLoaders.class,
+                e -> e.register(ShapesCraft.id("shaped"), ShapedBlockModel.Loader.INSTANCE));
         modBus.addListener(RegisterItemModelsEvent.class,
                 e -> e.register(ShapesCraft.id("shaped"), ShapedItemModel.Unbaked.MAP_CODEC));
         modBus.addListener(RegisterColorHandlersEvent.Block.class,

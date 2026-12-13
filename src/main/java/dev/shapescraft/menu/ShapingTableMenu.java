@@ -69,7 +69,7 @@ public class ShapingTableMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack taken) {
-                taken.onCraftedBy(player, taken.getCount());
+                taken.onCraftedBy(player.level(), player, taken.getCount());
                 inputSlot.remove(1);
                 setupResult();
                 access.execute((level, pos) -> {

@@ -4,43 +4,103 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.shapescraft.item.ShapeData;
 import dev.shapescraft.item.ShapedBlockItem;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.item.ModelRenderProperties;
-import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ResolvableModel;
-import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** Item model for shaped pieces; geometry and tint come from the stack's shape data. */
 public final class ShapedItemModel implements ItemModel {
-    private final ModelRenderProperties properties;
+    private static final int MAX_CACHE = 2048;
 
-    private ShapedItemModel(ModelRenderProperties properties) {
-        this.properties = properties;
+    private final ItemTransforms transforms;
+    private final Map<ShapeData, Baked> cache = new ConcurrentHashMap<>();
+
+    private ShapedItemModel(ItemTransforms transforms) {
+        this.transforms = transforms;
     }
 
     @Override
     public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext,
                        @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed) {
         ShapeData data = ShapedBlockItem.data(item);
-        ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
+        if (cache.size() > MAX_CACHE) cache.clear();
+        Baked model = cache.computeIfAbsent(data, d -> new Baked(d, transforms));
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
         int[] tints = layer.prepareTintLayers(ShapeTint.LAYERS);
         for (int i = 0; i < ShapeTint.LAYERS; i++) {
             tints[i] = ShapeTint.itemColor(data.material(), i);
         }
-        layer.setExtents(geometry::extents);
-        layer.setRenderType(geometry.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet());
-        properties.applyToLayer(layer, displayContext);
-        layer.prepareQuadList().addAll(geometry.quads());
+        layer.setupBlockModel(model, model.renderType);
+    }
+
+    /** The quads of one stack's shape and material, drawn with the transforms of the base model. */
+    private static final class Baked implements BakedModel {
+        private final List<BakedQuad> quads;
+        private final RenderType renderType;
+        private final TextureAtlasSprite particle;
+        private final ItemTransforms transforms;
+
+        Baked(ShapeData data, ItemTransforms transforms) {
+            ShapeQuads.ItemGeometry geometry = ShapeQuads.item(data);
+            this.quads = geometry.quads();
+            this.renderType = geometry.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet();
+            this.particle = MaterialFaces.of(data.material()).particle();
+            this.transforms = transforms;
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return side == null ? quads : List.of();
+        }
+
+        @Override
+        public RenderType getRenderType(ItemStack stack) {
+            return renderType;
+        }
+
+        @Override
+        public boolean useAmbientOcclusion() {
+            return true;
+        }
+
+        @Override
+        public boolean isGui3d() {
+            return true;
+        }
+
+        @Override
+        public boolean usesBlockLight() {
+            return true;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() {
+            return particle;
+        }
+
+        @Override
+        public ItemTransforms getTransforms() {
+            return transforms;
+        }
     }
 
     public record Unbaked(ResourceLocation base) implements ItemModel.Unbaked {
@@ -55,15 +115,12 @@ public final class ShapedItemModel implements ItemModel {
 
         @Override
         public void resolveDependencies(ResolvableModel.Resolver resolver) {
-            resolver.markDependency(base);
+            resolver.resolve(base);
         }
 
         @Override
         public ItemModel bake(ItemModel.BakingContext context) {
-            ModelBaker baker = context.blockModelBaker();
-            ResolvedModel resolved = baker.getModel(base);
-            ModelRenderProperties properties = ModelRenderProperties.fromResolvedModel(baker, resolved, resolved.getTopTextureSlots());
-            return new ShapedItemModel(properties);
+            return new ShapedItemModel(context.bake(base).getTransforms());
         }
     }
 }

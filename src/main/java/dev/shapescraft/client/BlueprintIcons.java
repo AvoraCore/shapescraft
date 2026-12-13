@@ -51,7 +51,7 @@ final class BlueprintIcons {
             }
         }
         // replacing the texture under the same id closes the old one
-        mc.getTextureManager().register(ID, new DynamicTexture(() -> "shapescraft blueprint icons", image));
+        mc.getTextureManager().register(ID, new DynamicTexture(image));
         pixels = px;
         texWidth = COLS * px;
         texHeight = rows * px;

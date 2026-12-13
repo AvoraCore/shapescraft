@@ -6,16 +6,14 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
-import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.EmptyBlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * The texture, render layer and tint of each side of a material block, looked up once
@@ -25,6 +23,7 @@ public final class MaterialFaces {
     private static final Map<BlockState, MaterialFaces> CACHE = new ConcurrentHashMap<>();
 
     private static final int MAX_LAYERS = 3;
+    private static final long SEED = 42L;
 
     private final FaceMaterial[] sides = new FaceMaterial[6];
     /** Every texture layer of each side, e.g. dirt plus the tinted grass edge of a grass block. */
@@ -32,26 +31,25 @@ public final class MaterialFaces {
     private final TextureAtlasSprite particle;
 
     private MaterialFaces(BlockState state) {
-        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
-        List<BlockModelPart> parts = new ArrayList<>();
-        model.collectParts(EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, RandomSource.create(42L), parts);
-        this.particle = model.particleIcon();
+        BakedModel model = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
+        List<RenderType> renderTypes = List.copyOf(model.getRenderTypes(state, RandomSource.create(SEED), ModelData.EMPTY).asList());
+        this.particle = model.getParticleIcon(ModelData.EMPTY);
 
         FaceMaterial any = null;
         for (Direction dir : Direction.values()) {
             FaceMaterial found = null;
-            for (BlockModelPart part : parts) {
-                List<BakedQuad> culled = part.getQuads(dir);
+            for (RenderType type : renderTypes) {
+                List<BakedQuad> culled = quads(model, state, dir, type);
                 if (!culled.isEmpty()) {
-                    found = FaceMaterial.of(culled.getFirst(), part.getRenderType(state));
+                    found = FaceMaterial.of(culled.getFirst(), type);
                     break;
                 }
             }
             if (found == null) {
-                for (BlockModelPart part : parts) {
-                    for (BakedQuad quad : part.getQuads(null)) {
-                        if (quad.direction() == dir) {
-                            found = FaceMaterial.of(quad, part.getRenderType(state));
+                for (RenderType type : renderTypes) {
+                    for (BakedQuad quad : quads(model, state, null, type)) {
+                        if (quad.getDirection() == dir) {
+                            found = FaceMaterial.of(quad, type);
                             break;
                         }
                     }
@@ -59,14 +57,14 @@ public final class MaterialFaces {
                 }
             }
             sides[dir.get3DDataValue()] = found;
-            layers.add(collectLayers(parts, state, dir));
+            layers.add(collectLayers(model, renderTypes, state, dir));
             if (any == null) any = found;
         }
         if (any == null) {
-            for (BlockModelPart part : parts) {
-                List<BakedQuad> all = part.getQuads(null);
+            for (RenderType type : renderTypes) {
+                List<BakedQuad> all = quads(model, state, null, type);
                 if (!all.isEmpty()) {
-                    any = FaceMaterial.of(all.getFirst(), part.getRenderType(state));
+                    any = FaceMaterial.of(all.getFirst(), type);
                     break;
                 }
             }
@@ -81,6 +79,10 @@ public final class MaterialFaces {
         }
     }
 
+    private static List<BakedQuad> quads(BakedModel model, BlockState state, Direction dir, RenderType type) {
+        return model.getQuads(state, dir, RandomSource.create(SEED), ModelData.EMPTY, type);
+    }
+
     public static MaterialFaces of(BlockState state) {
         return CACHE.computeIfAbsent(state, MaterialFaces::new);
     }
@@ -90,12 +92,11 @@ public final class MaterialFaces {
     }
 
     /** The full-face quads a material draws on one side, in drawing order, without repeats. */
-    private static List<FaceMaterial> collectLayers(List<BlockModelPart> parts, BlockState state, Direction dir) {
+    private static List<FaceMaterial> collectLayers(BakedModel model, List<RenderType> renderTypes, BlockState state, Direction dir) {
         List<FaceMaterial> out = new ArrayList<>();
-        for (BlockModelPart part : parts) {
-            RenderType layer = part.getRenderType(state);
-            for (BakedQuad quad : part.getQuads(dir)) {
-                FaceMaterial info = FaceMaterial.of(quad, layer);
+        for (RenderType type : renderTypes) {
+            for (BakedQuad quad : quads(model, state, dir, type)) {
+                FaceMaterial info = FaceMaterial.of(quad, type);
                 if (!out.contains(info) && out.size() < MAX_LAYERS) out.add(info);
             }
         }
