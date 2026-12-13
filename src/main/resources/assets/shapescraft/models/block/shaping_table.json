@@ -1,0 +1,87 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "shapescraft:block/shaping_table_side",
+    "top": "shapescraft:block/shaping_table_top",
+    "edge": "shapescraft:block/shaping_table_side",
+    "under": "shapescraft:block/shaping_table_bottom",
+    "steel": "shapescraft:block/shaping_table_steel",
+    "tablet": "shapescraft:block/shaping_table_tablet",
+    "saw": "shapescraft:block/shaping_table_saw"
+  },
+  "elements": [
+    {
+      "name": "top",
+      "from": [0, 12, 0], "to": [16, 14, 16],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#top"},
+        "down": {"texture": "#under"},
+        "north": {"uv": [0, 0, 16, 2], "texture": "#edge", "cullface": "north"},
+        "south": {"uv": [0, 0, 16, 2], "texture": "#edge", "cullface": "south"},
+        "west": {"uv": [0, 0, 16, 2], "texture": "#edge", "cullface": "west"},
+        "east": {"uv": [0, 0, 16, 2], "texture": "#edge", "cullface": "east"}
+      }
+    },
+    {"name": "post_west_front", "from": [1, 0, 1], "to": [2.5, 12, 2.5], "faces": {
+      "north": {"texture": "#steel"}, "south": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"},
+      "down": {"texture": "#steel", "cullface": "down"}}},
+    {"name": "post_west_back", "from": [1, 0, 13.5], "to": [2.5, 12, 15], "faces": {
+      "north": {"texture": "#steel"}, "south": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"},
+      "down": {"texture": "#steel", "cullface": "down"}}},
+    {"name": "post_east_front", "from": [13.5, 0, 1], "to": [15, 12, 2.5], "faces": {
+      "north": {"texture": "#steel"}, "south": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"},
+      "down": {"texture": "#steel", "cullface": "down"}}},
+    {"name": "post_east_back", "from": [13.5, 0, 13.5], "to": [15, 12, 15], "faces": {
+      "north": {"texture": "#steel"}, "south": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"},
+      "down": {"texture": "#steel", "cullface": "down"}}},
+    {"name": "runner_west", "from": [1, 0, 2.5], "to": [2.5, 1.5, 13.5], "faces": {
+      "up": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"},
+      "down": {"texture": "#steel", "cullface": "down"}}},
+    {"name": "runner_east", "from": [13.5, 0, 2.5], "to": [15, 1.5, 13.5], "faces": {
+      "up": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"},
+      "down": {"texture": "#steel", "cullface": "down"}}},
+    {"name": "rail_west", "from": [1, 10.5, 2.5], "to": [2.5, 12, 13.5], "faces": {
+      "down": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"}}},
+    {"name": "rail_east", "from": [13.5, 10.5, 2.5], "to": [15, 12, 13.5], "faces": {
+      "down": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"}}},
+    {"name": "rail_front", "from": [2.5, 10.5, 1], "to": [13.5, 12, 2.5], "faces": {
+      "down": {"texture": "#steel"}, "north": {"texture": "#steel"}, "south": {"texture": "#steel"}}},
+    {"name": "rail_back", "from": [2.5, 10.5, 13.5], "to": [13.5, 12, 15], "faces": {
+      "down": {"texture": "#steel"}, "north": {"texture": "#steel"}, "south": {"texture": "#steel"}}},
+    {
+      "name": "shelf",
+      "from": [1.25, 3, 1.25], "to": [14.75, 4, 14.75],
+      "faces": {
+        "up": {"texture": "#under"},
+        "down": {"texture": "#under"},
+        "north": {"uv": [0, 0, 13.5, 1], "texture": "#edge"},
+        "south": {"uv": [0, 0, 13.5, 1], "texture": "#edge"},
+        "west": {"uv": [0, 0, 13.5, 1], "texture": "#edge"},
+        "east": {"uv": [0, 0, 13.5, 1], "texture": "#edge"}
+      }
+    },
+    {
+      "name": "saw_blade",
+      "from": [12, 9, 4], "to": [12, 17, 12],
+      "faces": {
+        "west": {"uv": [0, 0, 16, 16], "texture": "#saw"},
+        "east": {"uv": [16, 0, 0, 16], "texture": "#saw"}
+      }
+    },
+    {
+      "name": "tablet",
+      "from": [2.5, 14, 5], "to": [9.5, 14.5, 11],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [6, 14, 5]},
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#tablet"},
+        "down": {"texture": "#steel"},
+        "north": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "east": {"texture": "#steel"}
+      }
+    },
+    {"name": "tablet_stand", "from": [5.5, 14, 9.5], "to": [6.5, 16, 10.5], "faces": {
+      "north": {"texture": "#steel"}, "south": {"texture": "#steel"}, "west": {"texture": "#steel"}, "east": {"texture": "#steel"}}}
+  ]
+}

@@ -1,0 +1,54 @@
+name: Bug report
+description: Something is broken, looks wrong or crashes the game.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please search the open issues first so we don't get duplicates.
+  - type: input
+    id: mod-version
+    attributes:
+      label: ShapesCraft version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: mc-version
+    attributes:
+      label: Minecraft and NeoForge version
+      placeholder: "Minecraft 26.3, NeoForge 26.3.0.103"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Place a Shaping Table
+        2. Put oak planks in and pick "Round Pillar"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash report or log
+      description: Upload the crash report or latest.log to https://mclo.gs and paste the link here.
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: List other mods you have installed, or the modpack name.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images in here if it is a visual problem.

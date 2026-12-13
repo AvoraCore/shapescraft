@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "G ",
+    " I"
+  ],
+  "result": { "id": "shapescraft:turning_key" }
+}

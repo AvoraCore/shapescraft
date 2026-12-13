@@ -1,0 +1,120 @@
+package dev.shapescraft.block;
+
+import dev.shapescraft.geom.Shape;
+import dev.shapescraft.geom.ShapeLibrary;
+import dev.shapescraft.item.ShapeData;
+import dev.shapescraft.registry.ModRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelProperty;
+
+/** Remembers the material and shape of a placed piece. */
+public class ShapedBlockEntity extends BlockEntity {
+    /** Model data handed to the client renderer. */
+    public static final ModelProperty<ShapeData> SHAPE_PROPERTY = new ModelProperty<>();
+
+    private ShapeData data = ShapeData.DEFAULT;
+
+    public ShapedBlockEntity(BlockPos pos, BlockState state) {
+        super(ModRegistry.SHAPED_BLOCK_ENTITY.get(), pos, state);
+    }
+
+    public ShapeData data() {
+        return data;
+    }
+
+    public Shape shape() {
+        return data.shape();
+    }
+
+    public BlockState material() {
+        return data.material();
+    }
+
+    public void setData(ShapeData data) {
+        this.data = data;
+        setChanged();
+        if (level != null) {
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
+            relight();
+        }
+        onDataChanged();
+    }
+
+    private void onDataChanged() {
+        if (level != null && level.isClientSide()) {
+            requestModelDataUpdate();
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);
+            relight();
+        }
+    }
+
+    /** The material decides how much light the piece gives, so light has to be redone when it changes. */
+    private void relight() {
+        if (level != null) {
+            level.getLightEngine().checkBlock(worldPosition);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store("shape_data", ShapeData.CODEC, data);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        data = input.read("shape_data", ShapeData.CODEC).orElse(ShapeData.DEFAULT);
+        if (ShapeLibrary.byId(data.shapeId()) == null) {
+            data = new ShapeData(ShapeData.DEFAULT.shapeId(), data.material());
+        }
+        onDataChanged();
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(ModRegistry.SHAPE_DATA.get(), data);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        data = components.getOrDefault(ModRegistry.SHAPE_DATA.get(), ShapeData.DEFAULT);
+        relight();
+    }
+
+    @Override
+    public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard("shape_data");
+    }
+
+    @Override
+    public ModelData getModelData() {
+        return ModelData.of(SHAPE_PROPERTY, data);
+    }
+}

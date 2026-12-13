@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a new shape, block or improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should be added or changed?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: What would you build with it?
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures or sketches
+      description: A screenshot or drawing helps a lot for new shapes.

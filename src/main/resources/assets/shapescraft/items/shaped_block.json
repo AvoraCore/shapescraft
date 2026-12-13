@@ -1,0 +1,3 @@
+{
+  "model": { "type": "shapescraft:shaped", "base": "shapescraft:item/shaped_block_display" }
+}
