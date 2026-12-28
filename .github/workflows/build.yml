@@ -1,0 +1,57 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in step with the nodes in settings.gradle.kts.
+        node:
+          - 1.21.1-neoforge
+          - 1.21.3-neoforge
+          - 1.21.4-neoforge
+          - 1.21.5-neoforge
+          - 1.21.6-neoforge
+          - 1.21.7-neoforge
+          - 1.21.8-neoforge
+          - 1.21.9-neoforge
+          - 1.21.10-neoforge
+          - 1.21.11-neoforge
+          - 26.1-neoforge
+          - 26.2-neoforge
+          - 26.3-neoforge
+          - 1.20.1-fabric
+          - 1.21.1-fabric
+          - 1.21.4-fabric
+          - 1.21.5-fabric
+          - 1.21.11-fabric
+          - 26.3-fabric
+          - 1.20.1-forge
+    steps:
+      - uses: actions/checkout@v4
+      # Gradle itself needs Java 25; the Java 17/21 toolchains are downloaded by foojay.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      # One retry: maven.fabricmc.net sometimes fails to serve the Loom plugin to one of the parallel jobs.
+      - run: ./gradlew ":${{ matrix.node }}:build" || ./gradlew ":${{ matrix.node }}:build"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shapescraft-${{ matrix.node }}
+          path: versions/${{ matrix.node }}/build/libs/*.jar
+          if-no-files-found: error

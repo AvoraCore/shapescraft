@@ -1,7 +1,11 @@
 package dev.shapescraft.geom;
 
+//? if <26.2 {
+/*import net.minecraft.world.phys.shapes.BooleanOp;
+*///?} else {
 import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
 import net.minecraft.world.phys.shapes.CubeVoxelShape;
+//?}
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -32,19 +36,42 @@ public final class Voxelizer {
             }
         }
         smoothSlopes(cells);
+        //? if <26.2 {
+        /*// join one box per run of solid cells along z; the result is optimized once at the end
+        VoxelShape shape = Shapes.empty();
+        *///?} else {
         BitSetDiscreteVoxelShape bits = new BitSetDiscreteVoxelShape(r, r, r);
+        //?}
         boolean any = false;
         for (int x = 0; x < r; x++) {
             for (int y = 0; y < r; y++) {
+                //? if <26.2 {
+                /*int z = 0;
+                while (z < r) {
+                    if (!cells[x][y][z]) {
+                        z++;
+                        continue;
+                    }
+                    int start = z;
+                    while (z < r && cells[x][y][z]) z++;
+                    VoxelShape box = Shapes.create(x * step, y * step, start * step, (x + 1) * step, (y + 1) * step, z * step);
+                    shape = Shapes.joinUnoptimized(shape, box, BooleanOp.OR);
+                    any = true;
+                *///?} else {
                 for (int z = 0; z < r; z++) {
                     if (cells[x][y][z]) {
                         bits.fill(x, y, z);
                         any = true;
                     }
+                //?}
                 }
             }
         }
+        //? if <26.2 {
+        /*return any ? shape.optimize() : Shapes.empty();
+        *///?} else {
         return any ? new CubeVoxelShape(bits).optimize() : Shapes.empty();
+        //?}
     }
 
     /**

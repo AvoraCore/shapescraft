@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "shapescraft_logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.shapescraft.ShapesCraft"],
+    "client": ["dev.shapescraft.client.ShapesCraftClient"]
+  },
+  "mixins": ["shapescraft.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabricloader_min}",
+    "minecraft": "${minecraft_version}",
+    "fabric-api": "*"
+  }
+}

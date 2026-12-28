@@ -2,7 +2,11 @@ package dev.shapescraft.item;
 
 import dev.shapescraft.block.ShapedBlockEntity;
 import dev.shapescraft.registry.ModRegistry;
+//? if <1.21.5 {
+/*import java.util.List;
+*///?} else {
 import java.util.function.Consumer;
+//?}
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -14,7 +18,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if <1.21.5 {
+//?} else {
 import net.minecraft.world.item.component.TooltipDisplay;
+//?}
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -31,7 +38,13 @@ public class PatternCopierItem extends Item {
     }
 
     public static ShapeData stored(ItemStack stack) {
+        //? if <1.21.1 {
+        /*return ShapedBlockItem.stored(stack);
+        *///?} elif fabric {
+        /*return stack.get(ModRegistry.SHAPE_DATA);
+        *///?} else {
         return stack.get(ModRegistry.SHAPE_DATA.get());
+        //?}
     }
 
     @Override
@@ -48,10 +61,32 @@ public class PatternCopierItem extends Item {
 
         if (player == null || player.isSecondaryUseActive() || pattern == null) {
             if (!level.isClientSide()) {
+                //? if <1.21.1 {
+                /*copier.getOrCreateTag().put(ShapeData.TAG, shaped.data().save());
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())), true);
+                *///?} elif fabric && <26.3 {
+                /*copier.set(ModRegistry.SHAPE_DATA, shaped.data());
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())), true);
+                *///?} elif fabric {
+                /*copier.set(ModRegistry.SHAPE_DATA, shaped.data());
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
+                if (player != null) {
+                    player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())));
+                *///?} elif <26.1.2 {
+                /*copier.set(ModRegistry.SHAPE_DATA.get(), shaped.data());
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())), true);
+                *///?} else {
                 copier.set(ModRegistry.SHAPE_DATA.get(), shaped.data());
                 level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
                 if (player != null) {
                     player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_copied", describe(shaped.data())));
+                //?}
                 }
             }
             return InteractionResult.SUCCESS;
@@ -66,14 +101,23 @@ public class PatternCopierItem extends Item {
         // a whole-block piece, so cutting small pieces and re-patterning them never makes blocks.
         boolean sameBlock = current.material().getBlock() == pattern.material().getBlock();
         boolean costlier = !sameBlock || pattern.shape().yield() < current.shape().yield();
+        //? if <1.21.1 {
+        /*if (costlier && !player.getAbilities().instabuild) {
+        *///?} else {
         if (costlier && !player.hasInfiniteMaterials()) {
+        //?}
             Inventory inventory = player.getInventory();
             ItemStack wanted = new ItemStack(pattern.material().getBlock().asItem());
             int slot = wanted.isEmpty() ? -1 : inventory.findSlotMatchingItem(wanted);
             if (slot < 0) {
                 if (!level.isClientSide()) {
+                    //? if <26.1.2 {
+                    /*player.displayClientMessage(Component.translatable("message.shapescraft.pattern_missing_material",
+                            pattern.material().getBlock().getName()).withStyle(ChatFormatting.RED), true);
+                    *///?} else {
                     player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_missing_material",
                             pattern.material().getBlock().getName()).withStyle(ChatFormatting.RED));
+                    //?}
                 }
                 return InteractionResult.FAIL;
             }
@@ -89,7 +133,11 @@ public class PatternCopierItem extends Item {
         if (!level.isClientSide()) {
             shaped.setData(pattern);
             level.playSound(null, pos, SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.BLOCKS, 0.8f, 1.1f);
+            //? if <26.1.2 {
+            /*player.displayClientMessage(Component.translatable("message.shapescraft.pattern_applied"), true);
+            *///?} else {
             player.sendOverlayMessage(Component.translatable("message.shapescraft.pattern_applied"));
+            //?}
         }
         return InteractionResult.SUCCESS;
     }
@@ -105,12 +153,28 @@ public class PatternCopierItem extends Item {
     }
 
     @Override
+    //? if <1.21.1 {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level context, List<Component> builder, TooltipFlag flag) {
+        ShapeData pattern = stored(stack);
+        if (pattern == null) {
+            builder.add(Component.translatable("item.shapescraft.pattern_copier.empty").withStyle(ChatFormatting.GRAY));
+        } else {
+            builder.add(Component.translatable("item.shapescraft.pattern_copier.stored", describe(pattern)).withStyle(ChatFormatting.GRAY));
+    *///?} elif <1.21.5 {
+    /*public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> builder, TooltipFlag flag) {
+        ShapeData pattern = stored(stack);
+        if (pattern == null) {
+            builder.add(Component.translatable("item.shapescraft.pattern_copier.empty").withStyle(ChatFormatting.GRAY));
+        } else {
+            builder.add(Component.translatable("item.shapescraft.pattern_copier.stored", describe(pattern)).withStyle(ChatFormatting.GRAY));
+    *///?} else {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
         ShapeData pattern = stored(stack);
         if (pattern == null) {
             builder.accept(Component.translatable("item.shapescraft.pattern_copier.empty").withStyle(ChatFormatting.GRAY));
         } else {
             builder.accept(Component.translatable("item.shapescraft.pattern_copier.stored", describe(pattern)).withStyle(ChatFormatting.GRAY));
+    //?}
         }
     }
 }
