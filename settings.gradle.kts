@@ -21,6 +21,7 @@ stonecutter {
         for (v in listOf("1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8",
                 "1.21.9", "1.21.10", "1.21.11", "26.2", "26.3")) node(v, "neoforge")
         node("26.1", "neoforge", "26.1.2")
+        for (l in listOf("neoforge", "fabric")) node("26.4", l, "26.4.1")
         for (v in listOf("1.20.1", "1.21.1", "1.21.4", "1.21.5", "1.21.11", "26.3")) node(v, "fabric")
         node("1.20.1", "forge")
         vcsVersion = "26.3-neoforge"

@@ -67,7 +67,7 @@ public record ShapeData(String shapeId, BlockState material) {
 
     public static final StreamCodec<ByteBuf, ShapeData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, ShapeData::shapeId,
-            ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY), ShapeData::material,
+            ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byIdOrThrow, Block.BLOCK_STATE_REGISTRY::getIdOrThrow), ShapeData::material,
             ShapeData::new);
     //?}
 

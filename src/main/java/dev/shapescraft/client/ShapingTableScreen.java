@@ -53,7 +53,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 //?}
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
@@ -165,6 +164,11 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
         g.blit(RenderType::guiTextured, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
     *///?} elif <26.1.2 {
     /*protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+        g.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
+    *///?} elif >=26.4 {
+    /*public void extractBackground(GuiGraphicsExtractor g) {
+        super.extractBackground(g);
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
         g.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
     *///?} else {
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
@@ -301,6 +305,10 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     //? if <26.1.2 {
     /*protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
         super.renderTooltip(g, mouseX, mouseY);
+    *///?} elif >=26.4 {
+    /*public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
     *///?} else {
     protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         super.extractTooltip(g, mouseX, mouseY);
@@ -328,7 +336,11 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
         if (row != Integer.MIN_VALUE) {
             if (row != category) {
                 selectCategory(row);
+                //? if <26.4 {
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                //?} else {
+                /*minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+                *///?}
             }
             return true;
         }
@@ -338,7 +350,11 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
         int index = indexAt(event.x(), event.y());
         //?}
         if (index >= 0 && menu.clickMenuButton(minecraft.player, index)) {
+            //? if <26.4 {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0f));
+            //?} else {
+            /*minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE));
+            *///?}
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
             return true;
         }
@@ -387,7 +403,7 @@ public class ShapingTableScreen extends AbstractContainerScreen<ShapingTableMenu
     }
 
     private void setScroll(float value) {
-        scroll = Mth.clamp(value, 0f, 1f);
+        scroll = Math.max(0f, Math.min(1f, value));
         firstRow = Math.round(scroll * hiddenRows());
     }
 
