@@ -32,6 +32,28 @@ public final class ShapesCraftClient {
             ShapeQuads.clearCache();
         });
         MinecraftForge.EVENT_BUS.addListener(ShapeOutlineRenderer::onHighlight);
+*///?} elif fabric && >=26.4 {
+/*import dev.shapescraft.geom.ShapeLibrary;
+import dev.shapescraft.registry.ModRegistry;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import dev.shapescraft.menu.ShapingTableMenu;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.Registry;
+
+public final class ShapesCraftClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        CustomUnbakedBlockStateModel.register(ShapesCraft.id("shaped"), ShapedBlockModel.Unbaked.CODEC);
+        Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, ShapesCraft.id("shaped"), ShapedItemModel.Unbaked.MAP_CODEC);
+        BlockColorRegistry.register(ShapeTint.sources(), ModRegistry.SHAPED_BLOCK);
+        // the screen is found under the id of its menu type
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, ShapesCraft.id("shaping_table"),
+                (MenuScreens.ScreenConstructor<ShapingTableMenu, ShapingTableScreen>) ShapingTableScreen::new);
+        LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(ShapeOutlineRenderer::beforeOutline);
 *///?} elif fabric && >=26.3 {
 /*import dev.shapescraft.geom.ShapeLibrary;
 import dev.shapescraft.registry.ModRegistry;
@@ -50,6 +72,42 @@ public final class ShapesCraftClient implements ClientModInitializer {
         BlockColorRegistry.register(ShapeTint.sources(), ModRegistry.SHAPED_BLOCK);
         MenuScreens.register(ModRegistry.SHAPING_TABLE_MENU, ShapingTableScreen::new);
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(ShapeOutlineRenderer::beforeOutline);
+*///?} elif >=26.4 {
+/*import dev.shapescraft.menu.ShapingTableMenu;
+import dev.shapescraft.registry.ModRegistry;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import dev.shapescraft.geom.ShapeLibrary;
+
+@Mod(value = ShapesCraft.MOD_ID, dist = Dist.CLIENT)
+public final class ShapesCraftClient {
+    public ShapesCraftClient(IEventBus modBus) {
+        modBus.addListener(RegisterEvent.class, e -> {
+            e.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, ShapesCraft.id("shaped"), () -> ShapedBlockModel.Unbaked.CODEC);
+            e.register(ClientRegistries.ITEM_MODEL_TYPE, ShapesCraft.id("shaped"), () -> ShapedItemModel.Unbaked.MAP_CODEC);
+            // the screen is found under the id of its menu type
+            e.register(ClientRegistries.MENU_SCREEN, ShapesCraft.id("shaping_table"),
+                    () -> (MenuScreens.ScreenConstructor<ShapingTableMenu, ShapingTableScreen>) ShapingTableScreen::new);
+        });
+        modBus.addListener(RegisterColorHandlersEvent.BlockTintSources.class,
+                e -> e.register(ShapeTint.sources(), ModRegistry.SHAPED_BLOCK.get()));
+        modBus.addListener(ModelEvent.BakingCompleted.class, e -> {
+            MaterialFaces.clearCache();
+            ShapeQuads.clearCache();
+        });
+        modBus.addListener(RegisterClientExtensionsEvent.class,
+                e -> e.registerBlock(ShapedBlockParticles.INSTANCE, ModRegistry.SHAPED_BLOCK.get()));
+        NeoForge.EVENT_BUS.addListener(ExtractBlockOutlineRenderStateEvent.class, ShapeOutlineRenderer::onExtract);
 *///?} elif >=26.1.2 {
 import dev.shapescraft.registry.ModRegistry;
 import net.neoforged.api.distmarker.Dist;

@@ -26,6 +26,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+*///?} elif >=26.4 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.resources.Identifier;
 *///?} else {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -78,6 +84,10 @@ final class BlueprintIcons {
         //?}
     }
 
+    //? if >=26.4 {
+    /*private static TextureResources texture;
+
+    *///?}
     private static void build(Minecraft mc, int px) {
         List<Shape> shapes = ShapeLibrary.all();
         int rows = (shapes.size() + COLS - 1) / COLS;
@@ -95,9 +105,16 @@ final class BlueprintIcons {
                 }
             }
         }
-        // replacing the texture under the same id closes the old one
+        // replacing the texture under the same id closes the old one (26.4: we own it and close it ourselves)
         //? if <1.21.5 {
         /*mc.getTextureManager().register(ID, new DynamicTexture(image));
+        *///?} elif >=26.4 {
+        /*TextureResources old = texture;
+        try (image) {
+            texture = TextureResources.from2dImage(() -> "shapescraft blueprint icons", image);
+        }
+        mc.getTextureManager().registerProvider(ID, new ExternalTextureProvider(texture));
+        if (old != null) old.close();
         *///?} else {
         mc.getTextureManager().register(ID, new DynamicTexture(() -> "shapescraft blueprint icons", image));
         //?}

@@ -59,13 +59,21 @@ public class ShapingTableMenu extends AbstractContainerMenu {
         //?}
         this.access = access;
         this.selected.set(-1);
+        //? if <26.4 {
         this.inputSlot = addSlot(new Slot(input, 0, 13, 25) {
+        //?} else {
+        /*this.inputSlot = addSlot(new Slot(input, 0, 13, 25, Slot.Section.INPUT) {
+        *///?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return isMaterial(stack);
             }
         });
+        //? if <26.4 {
         this.resultSlot = addSlot(new Slot(result, 0, 13, 69) {
+        //?} else {
+        /*this.resultSlot = addSlot(new Slot(result, 0, 13, 69, Slot.Section.RESULT) {
+        *///?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

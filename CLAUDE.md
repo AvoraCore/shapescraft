@@ -21,8 +21,8 @@ Each target is a Stonecutter node named `<mc>-<loader>`:
 
 | Loader | Minecraft | Java |
 |---|---|---|
-| NeoForge | 1.21.1, 1.21.3 … 1.21.11, 26.1 (26.1.2), 26.2, 26.3 | 21 / 25 |
-| Fabric | 1.20.1, 1.21.1, 1.21.4, 1.21.5, 1.21.11, 26.3 | 17 / 21 / 25 |
+| NeoForge | 1.21.1, 1.21.3 … 1.21.11, 26.1 (26.1.2), 26.2, 26.3, 26.4 (26.4.1) | 21 / 25 |
+| Fabric | 1.20.1, 1.21.1, 1.21.4, 1.21.5, 1.21.11, 26.3, 26.4 (26.4.1) | 17 / 21 / 25 |
 | Forge | 1.20.1 | 17 |
 
 - `settings.gradle.kts` lists the nodes. `stonecutter.gradle.kts` defines the constants `neoforge`, `fabric`, `forge`.
@@ -95,8 +95,8 @@ GitHub Actions (`.github/workflows/build.yml`) builds every node in its own job 
 
 ## Status
 
-- Every node builds, and each jar matches what its old branch built.
-- Only Forge 1.20.1 has been tested in-game. All other ports still need an in-game test: shape, place, rotate, break, light, item view.
+- Every node builds, and each jar up to 26.3 matches what its old branch built.
+- Forge 1.20.1 has been tested in-game. 26.4 (both loaders) was checked with a scripted client run: placing, textures, light, sounds, Shaping Table, outline (Fabric). All other ports still need an in-game test: shape, place, rotate, break, light, item view.
 
 Known gaps on Fabric:
 - The fall sound and the step sound on a carpet-like block on top still use the wood sound.
